@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ANALISIS KADAR PROTEIN METODE KJELDAHL — MPI Kimia Analisis</title>
+<style>
+  /* ====== KONFIGURASI WARNA (Tema Laboratorium: Biru, Kuning, Hijau, Putih) ====== */
+  :root {
+    --primary: #1565C0;
+    --primary-tua: #0D47A1;
+    --accent: #F59E0B;
+    --accent-tua: #D97706;
+    --tinta: #1E293B;
+    --krem: #FFFFFF;
+    --krem-2: #F8FAFC;
+    --garis: #CBD5E1;
+    --hijau: #2ECC71;
+    --hijau-tua: #16A34A;
+    --salah: #DC2626;
+    --biru-muda: #EFF6FF;
+    --bayang: 0 16px 32px rgba(13, 71, 161, 0.14);
+    --bayang-kecil: 0 8px 20px rgba(0, 0, 0, 0.08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #DFE6E9; overflow: hidden;
+    font-family: 'Nunito', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    color: var(--tinta); touch-action: manipulation;
+  }
+  #viewport { position: fixed; inset: 0; overflow: hidden; }
+  #stage {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 720px;
+    transform-origin: top left; background: var(--krem-2);
+    overflow: hidden; user-select: none; border-radius: 20px;
+  }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .screen.active { display: flex; animation: fade .4s cubic-bezier(0.4, 0, 0.2, 1); }
+  @keyframes fade { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: none; } }
+  .bg { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 0; }
+  .bg:not(:has(img)) { background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%); }
+  .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+  /* ====== Topbar & Navbar ====== */
+  .topbar {
+    position: relative; z-index: 5; height: 80px; flex: 0 0 80px;
+    display: flex; align-items: center; gap: 14px; padding: 0 30px;
+    background: #FFFFFF; border-bottom: 2px solid var(--garis);
+    border-radius: 0 0 40px 40px; box-shadow: var(--bayang-kecil);
+  }
+  .topbar .judul-bar { font-weight: 800; font-size: 22px; color: var(--primary-tua); }
+  .topbar .judul-bar small { display: block; font-weight: 600; font-size: 14px; opacity: 0.75; }
+  .spacer { flex: 1; }
+  .progress-wrap { display: flex; align-items: center; gap: 12px; color: var(--primary-tua); }
+  .progress-track { width: 180px; height: 16px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-tua)); transition: width .5s ease; }
+  .progress-label { font-size: 14px; font-weight: 800; }
+  .skor-badge {
+    background: #FEF3C7; border: 3px solid var(--accent); padding: 6px 18px;
+    border-radius: 99px; font-weight: 900; font-size: 18px; color: #92400E;
+    display: flex; align-items: center; gap: 8px; box-shadow: var(--bayang-kecil);
+  }
+  .icon-btn {
+    width: 50px; height: 50px; border: none; border-radius: 50%; cursor: pointer;
+    background: var(--krem-2); color: var(--primary); font-size: 22px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; transition: all .2s; box-shadow: var(--bayang-kecil);
+  }
+  .icon-btn:active { transform: scale(.9); }
+  .content { position: relative; z-index: 4; flex: 1; padding: 24px 40px; overflow: hidden; display: flex; flex-direction: column; }
+  .center-col { display: flex; flex-direction: column; height: 100%; min-height: 0; justify-content: center; }
+  .navbar {
+    position: relative; z-index: 5; height: 86px; flex: 0 0 86px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px;
+    background: #FFFFFF; border-top: 2px solid var(--garis); border-radius: 40px 40px 0 0; box-shadow: 0 -8px 20px rgba(0,0,0,0.03);
+  }
+  .nav-btn {
+    min-width: 190px; height: 54px; padding: 0 28px; border: none; border-radius: 99px; cursor: pointer; font-size: 18px; font-weight: 800; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: var(--bayang-kecil); transition: all .2s;
+  }
+  .nav-btn:active { transform: translateY(2px) scale(.98); }
+  .nav-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .nav-back { background: #64748B; }
+  .nav-next { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); }
+  .btn { border: none; border-radius: 99px; cursor: pointer; font-weight: 800; color: #fff; box-shadow: var(--bayang-kecil); transition: all .2s; }
+  .btn:active { transform: translateY(2px) scale(.96); }
+  .btn-merah { background: linear-gradient(135deg, var(--salah), #B91C1C); }
+  .btn-biru { background: linear-gradient(135deg, var(--primary), var(--primary-tua)); }
+  .btn-kuning { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); color: #fff; }
+  /* ====== JUDUL & MENU ====== */
+  #scr-judul .bg { background: linear-gradient(125deg, #0B3568 0%, #1565C0 55%, #0D9488 100%); }
+  #scr-judul .bg::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.28) 55%, rgba(0,0,0,0.55) 100%); }
+  #scr-judul .bg img { opacity: 1; z-index: 0; }
+  .judul-center { position: relative; z-index: 4; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 20px 60px; }
+  .pita { background: #FFFFFF; color: var(--primary-tua); font-weight: 800; padding: 8px 24px; border-radius: 99px; font-size: 16px; box-shadow: var(--bayang-kecil); }
+  .judul-utama { color: #FFFFFF; font-size: 52px; font-weight: 900; line-height: 1.12; margin: 8px 0 0; text-shadow: 0 2px 6px rgba(0,0,0,0.65), 0 8px 24px rgba(0,0,0,0.45); max-width: 1040px; }
+  .judul-sub { color: #EFF6FF; font-size: 22px; font-weight: 700; margin: 4px 0 0; max-width: 920px; line-height: 1.4; text-shadow: 0 2px 6px rgba(0,0,0,0.65); }
+  .mulai-btn { margin-top: 22px; height: 74px; padding: 0 56px; font-size: 26px; border-radius: 99px; }
+  .judul-topright { position: absolute; top: 24px; right: 30px; z-index: 6; display: flex; gap: 14px; }
+  #scr-menu .bg { background: linear-gradient(180deg, #EFF6FF, #F0FDF4); }
+  .menu-head { position: relative; z-index: 4; text-align: center; padding: 26px 20px 8px; }
+  .menu-head h2 { font-size: 36px; margin: 0; color: var(--primary-tua); font-weight: 900; }
+  .menu-head p { font-size: 18px; margin: 8px 0 0; color: #334155; }
+  .menu-cards { position: relative; z-index: 4; flex: 1; display: flex; gap: 22px; align-items: center; justify-content: center; padding: 16px 32px 36px; }
+  .menu-card {
+    width: 268px; height: 375px; border-radius: 36px; cursor: pointer; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    box-shadow: 0 15px 35px rgba(13, 71, 161, 0.18); transition: all .3s; padding: 24px 16px; text-align: center; border: 4px solid rgba(255,255,255,0.35);
+  }
+  .menu-card:hover { transform: translateY(-6px); }
+  .menu-card:active { transform: scale(.98); }
+  .menu-card .img-ikon { width: 112px; height: 112px; object-fit: contain; margin-bottom: 6px; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.2)); }
+  .menu-card .mc-judul { font-size: 30px; font-weight: 900; }
+  .menu-card .mc-sub { font-size: 16px; font-weight: 700; background: rgba(0,0,0,0.14); padding: 8px 14px; border-radius: 99px; }
+  .mc-belajar { background: linear-gradient(135deg, #1565C0, #0D47A1); }
+  .mc-lab { background: linear-gradient(140deg, #16A34A, #0F766E); }
+  .mc-bermain { background: linear-gradient(135deg, #0284C7, #0369A1); }
+  .mc-berlatih { background: linear-gradient(135deg, #F59E0B, #D97706); }
+  .lab-menu-emoji { width: 112px; height: 112px; display: grid; place-items: center; background: rgba(255,255,255,.97); border-radius: 50%; font-size: 56px; box-shadow: 0 7px 16px #0002; }
+  /* ====== BELAJAR ====== */
+  .belajar-frame { flex: 1; display: flex; min-height: 0; background: #fff; border-radius: 30px; box-shadow: var(--bayang); overflow: hidden; border: 3px solid var(--garis); }
+  .belajar-img-sisi { flex: 0 0 34%; max-width: 34%; background: linear-gradient(160deg, #EFF6FF, #F0FDF4); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; border-right: 3px solid var(--garis); text-align: center; }
+  .belajar-img-sisi img { width: 100%; max-height: 82%; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0,0,0,0.1)); border-radius: 14px; }
+  .belajar-teks-sisi { flex: 1 1 66%; padding: 28px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; user-select: text; }
+  .belajar-teks-sisi h2 { margin: 0; font-size: 30px; color: var(--primary-tua); font-weight: 900; line-height: 1.18; }
+  .belajar-intro { background: linear-gradient(135deg, var(--primary), var(--primary-tua)); color: #fff; padding: 14px 20px; border-radius: 18px; font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .belajar-isi { font-size: 18px; line-height: 1.6; color: var(--tinta); }
+  .belajar-isi ul { margin: 8px 0; padding-left: 22px; }
+  .belajar-isi li { margin-bottom: 6px; }
+  .belajar-isi b { color: var(--primary-tua); }
+  .rumus-box { background: #FEFCE8; border-left: 6px solid var(--accent); padding: 12px 16px; border-radius: 12px; margin: 10px 0; font-weight: 700; color: #78350F; font-size: 17px; }
+  .k3-box { background: #F0FDF4; border-left: 6px solid var(--hijau-tua); padding: 12px 16px; border-radius: 12px; margin: 10px 0; font-size: 16px; color: #14532D; }
+  .materi-tabel { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  .materi-tabel th, .materi-tabel td { border: 1.5px solid var(--garis); padding: 8px 10px; text-align: left; }
+  .materi-tabel th { background: var(--biru-muda); color: var(--primary-tua); }
+  .belajar-kuis { margin-top: 6px; padding: 16px 18px; background: var(--biru-muda); border: 2px dashed var(--primary); border-radius: 18px; }
+  .belajar-kuis .bk-tanya { font-weight: 800; color: var(--primary-tua); font-size: 17px; margin: 0 0 10px; }
+  .belajar-kuis .bk-opsi { display: flex; gap: 10px; flex-wrap: wrap; }
+  /* ====== SOAL & INTERAKTIF ====== */
+  .akt-instruksi { font-size: 20px; margin: 0 0 14px; background: #fff; padding: 10px 22px; border-radius: 16px; display: inline-block; box-shadow: var(--bayang-kecil); text-align: center; border: 2px solid var(--garis); font-weight: 800; color: var(--primary-tua); }
+  .opsi { background: #FFFFFF; border: 3px solid var(--garis); border-radius: 20px; padding: 14px 18px; font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); transition: all .2s; color: var(--tinta); text-align: left; }
+  .opsi:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .opsi .bul { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: var(--garis); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; color: var(--primary-tua); transition: all .2s; }
+  .opsi:hover .bul { background: var(--primary); color: #fff; }
+  .opsi.benar { border-color: var(--hijau-tua); background: #ECFDF5; color: var(--hijau-tua); }
+  .opsi.benar .bul { background: var(--hijau-tua); color: #fff; }
+  .opsi.salah { border-color: var(--salah); background: #FEF2F2; color: var(--salah); }
+  .opsi.salah .bul { background: var(--salah); color: #fff; }
+  .soal-split { display: flex; gap: 24px; flex: 1; min-height: 0; align-items: stretch; }
+  .soal-split .soal-kiri {
+    flex: 0 0 44%; max-width: 44%; background: #FFFFFF; border-radius: 26px; padding: 24px 26px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-left: 10px solid var(--primary);
+    overflow-y: auto; display: flex; flex-direction: column; gap: 12px; user-select: text;
+  }
+  .soal-split .soal-kiri .soal-label { font-size: 13px; font-weight: 900; color: var(--primary); letter-spacing: 1.5px; text-transform: uppercase; }
+  .soal-split .soal-kiri .soal-teks { font-size: 20px; font-weight: 800; line-height: 1.48; color: var(--primary-tua); }
+  .soal-split .opsi-kanan { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; justify-content: center; }
+  .soal-split .opsi-list { display: flex; flex-direction: column; gap: 10px; }
+  .jodoh-wrap { position: relative; display: flex; gap: 26px; flex: 1; min-height: 0; justify-content: center; z-index: 1; }
+  .jodoh-kol { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: center; z-index: 2; }
+  .pair-item {
+    position: relative; z-index: 2; border: 3px solid var(--garis); background: #fff; border-radius: 20px;
+    padding: 12px 18px; font-size: 18px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 14px; min-height: 70px; text-align: left; color: var(--tinta); transition: all 0.2s;
+  }
+  .pair-item:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .pair-item.sel { border-color: var(--accent); background: #FEF3C7; transform: scale(1.02); color: #92400E; }
+  .pair-item.locked { border-color: var(--hijau-tua); background: #ECFDF5; cursor: default; color: var(--hijau-tua); }
+  .pair-item.salah { border-color: var(--salah); background: #FEF2F2; animation: shake 0.4s; color: var(--salah); }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+  .urut-item {
+    background: #fff; border: 2px solid var(--garis); border-radius: 18px; padding: 10px 16px;
+    font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; color: var(--tinta);
+  }
+  .urut-item .num { background: var(--primary); color: #fff; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; flex-shrink: 0; }
+  .urut-item > span:nth-child(2) { flex: 1; line-height: 1.3; }
+  .urut-item .btn-kuning { width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .feedback { border-radius: 18px; padding: 14px 18px; font-size: 16px; font-weight: 700; line-height: 1.45; display: none; text-align: left; margin-top: 8px; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #D1FAE5; border: 3px solid var(--hijau-tua); color: #065F46; }
+  .feedback.no { background: #FEE2E2; border: 3px solid var(--salah); color: #991B1B; }
+  /* ====== EFEK & MODAL ====== */
+  #efek-salah { position: absolute; inset: 0; z-index: 45; pointer-events: none; background: rgba(220, 38, 38, 0); transition: background 0.5s ease-out; }
+  #efek-salah.nyala { background: rgba(220, 38, 38, 0.35); transition: none; }
+  .confetti { position: absolute; width: 12px; height: 12px; z-index: 45; pointer-events: none; animation: pop 1.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+  @keyframes pop { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0) rotate(720deg); opacity: 0; } }
+  .modal-bg { position: absolute; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; }
+  .modal-bg.show { display: flex; }
+  .modal { width: 820px; max-width: 92%; max-height: 86%; overflow: auto; background: #FFFFFF; border-radius: 36px; padding: 36px; position: relative; box-shadow: 0 25px 50px rgba(0,0,0,0.4); border: 3px solid var(--primary); }
+  .modal h3 { margin: 0 0 14px; font-size: 28px; color: var(--primary-tua); font-weight: 900; }
+  .modal p, .modal li, .info-tabel td { font-size: 17px; line-height: 1.55; color: var(--tinta); }
+  .modal .tutup { position: absolute; top: 20px; right: 20px; width: 42px; height: 42px; border-radius: 50%; font-weight: bold; background: var(--krem-2); color: var(--salah); display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid var(--garis); font-size: 18px; }
+  .input-form { width: 100%; padding: 14px 18px; font-size: 19px; font-family: inherit; font-weight: 700; color: var(--tinta); border: 3px solid var(--garis); border-radius: 14px; margin-bottom: 14px; outline: none; background: #fff; display: block; }
+  .input-form:focus { border-color: var(--primary); background: var(--biru-muda); }
+  .info-tabel { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+  .info-tabel td { border: 2px solid var(--garis); padding: 10px 14px; vertical-align: top; }
+  .info-tabel td:first-child { font-weight: 800; background: var(--krem-2); width: 34%; color: var(--primary-tua); }
+  .akhir { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  .akhir h2 { font-size: 42px; color: var(--primary-tua); margin: 0; font-weight: 900; }
+  .akhir .skor-angka { font-size: 68px; font-weight: 900; color: var(--accent-tua); margin: 4px 0; }
+  .akhir .identitas { font-size: 20px; font-weight: 700; background: #FEF3C7; padding: 10px 24px; border-radius: 99px; color: #92400E; border: 2px solid var(--accent); }
+  #audio-widget { position: absolute; bottom: 18px; left: 540px; z-index: 60; background: #FFFFFF; padding: 6px 16px; border-radius: 99px; display: none; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); border: 2px solid var(--garis); }
+  .icon-btn-small { width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--krem-2); color: var(--primary); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .judul-topright .home-section-btn {
+    width: auto; min-width: 142px; height: 48px; padding: 0 18px; border-radius: 99px;
+    background: rgba(255,255,255,.96); color: var(--primary-tua); font-size: 15px; font-weight: 900;
+    border: 2px solid rgba(255,255,255,.8); box-shadow: var(--bayang-kecil); display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .judul-topright .home-section-btn:hover { background: var(--biru-muda); transform: translateY(-1px); }
+  .referensi-list { margin: 8px 0 16px; padding-left: 24px; }
+  .referensi-list li { margin-bottom: 8px; font-size: 16px; line-height: 1.45; }
+
+  /* ====== LAB MAYA ====== */
+  #scr-lab .bg { background: linear-gradient(155deg, #f3faff, #e4f5fc); }
+  .lab-save-status { background: #e8f4ff; border: 1px solid #bfdbfe; border-radius: 99px; padding: 8px 16px; color: #075985; font-size: 14px; font-weight: 800; max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lab-tabs { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; padding: 12px 35px 6px; }
+  .lab-tab { font-family: inherit; border: 2px solid #b4d4eb; border-radius: 14px; background: #fff; color: #11548b; padding: 11px; font-size: 17px; font-weight: 900; cursor: pointer; transition: .18s; }
+  .lab-tab.active { color: #fff; border-color: #1369ab; background: linear-gradient(140deg, #1976d2, #0D47A1); box-shadow: 0 5px 11px #1976d226; }
+  .lab-content { position: relative; z-index: 4; flex: 1; min-height: 0; overflow: auto; padding: 10px 35px 16px; font-size: 16px; overscroll-behavior: contain; user-select: text; }
+  .lab-bottom { position: relative; z-index: 4; min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 7px 35px 10px; background: #fff; border-top: 2px solid var(--garis); font-size: 13px; color: #475569; font-weight: 700; }
+  .lab-bottom-actions { display: flex; gap: 9px; }
+  .lab-button { border: 0; border-radius: 12px; padding: 10px 16px; font: 800 15px 'Nunito', 'Segoe UI', sans-serif; cursor: pointer; transition: transform .18s; white-space: nowrap; }
+  .lab-button:active { transform: scale(.98); }
+  .lab-button.primary { background: #0e5cac; color: white; }
+  .lab-button.secondary { background: #e4f1ff; color: #145592; border: 1px solid #a9ccec; }
+  .lab-button.green { background: #16A34A; color: white; }
+  .lab-button.danger { background: #fff0f1; color: #b91c1c; border: 1px solid #fecaca; }
+  .lab-panel { border: 2px solid #cfdfec; background: #fff; border-radius: 20px; padding: 18px 22px; box-shadow: 0 5px 17px #1158880d; }
+  .lab-panel h3 { font-size: 21px; color: #104c83; margin: 0 0 8px; }
+  .lab-proc-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+  .lab-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+  .lab-steps li { display: flex; align-items: start; gap: 11px; font-weight: 700; line-height: 1.45; }
+  .lab-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #deefff; color: #1762a5; font-weight: 900; font-size: 14px; }
+  .lab-tip { background: #FEF3C7; border-left: 5px solid var(--accent); padding: 12px 15px; border-radius: 10px; margin: 10px 0; color: #78350F; }
+  .lab-two { display: grid; grid-template-columns: 1.18fr 1fr; gap: 18px; align-items: start; }
+  .lab-svg-wrap { background: linear-gradient(180deg, #effaff, #fff); border: 1px solid #c9e4f4; border-radius: 14px; overflow: hidden; padding: 8px; }
+  .lab-svg-wrap svg { display: block; width: 100%; height: 225px; }
+  .lab-controls { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 10px 0; }
+  .lab-control label { font-size: 14px; font-weight: 900; color: #115c90; display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .lab-control input[type=range] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .lab-btnrow { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 10px; }
+  .lab-metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 10px 0; }
+  .lab-metric { background: #edf7ff; padding: 10px 14px; border-radius: 12px; border: 1px solid #c2def0; }
+  .lab-metric strong { display: block; color: #075985; font-size: 22px; margin-top: 3px; }
+  .lab-alert { margin: 10px 0; background: #fff6e9; border: 1px solid #f7d58a; border-radius: 12px; padding: 10px 13px; color: #784a05; font-weight: 800; line-height: 1.4; font-size: 14px; }
+  .lab-alert.ok { background: #e6fbf4; border-color: #a7f3d0; color: #036a53; }
+  .lab-alert.err { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+  .lab-table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  .lab-table th, .lab-table td { padding: 7px 9px; border-bottom: 1px solid #d8e6ef; text-align: left; }
+  .lab-table th { background: #eaf4fc; color: #13486d; }
+  .lab-area { width: 100%; font: 700 15px 'Nunito', 'Segoe UI', sans-serif; color: #1c3d56; background: #fff; border: 2px solid #cddfea; padding: 9px 12px; border-radius: 10px; resize: vertical; min-height: 68px; }
+  .lab-lkpd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .lab-field { margin: 6px 0 10px; }
+  .lab-field label { display: block; font-size: 14px; font-weight: 900; color: #115588; margin-bottom: 5px; }
+  .lab-table-wrap { overflow: auto; max-height: 155px; border: 1px solid #d8e6ef; border-radius: 12px; margin-bottom: 10px; }
+  .lab-eval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .lab-eval-card { background: #fff; border: 2px solid #d5e5f1; border-radius: 16px; padding: 14px 16px; }
+  .lab-eval-card h4 { color: #134976; margin: 0 0 10px; font-size: 15.5px; line-height: 1.4; }
+  .lab-eval-opt { display: block; border: 1px solid #d4e1ed; border-radius: 10px; padding: 7px 10px; margin: 5px 0; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .lab-eval-opt input { margin-right: 8px; accent-color: #146eae; }
+  .lab-eval-opt:has(input:checked) { border-color: #5fa9e0; background: #eef8ff; }
+  .lab-eval-explain { border-radius: 10px; margin-top: 9px; padding: 8px 11px; background: #ebf9f1; border-left: 5px solid #059669; font-size: 13.5px; line-height: 1.4; }
+  .lab-eval-explain.wrong { background: #fff1f2; border-color: #e11d48; }
+  .lab-eval-score { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: #e6f4ff; border-radius: 14px; margin-bottom: 12px; }
+  .lab-eval-score strong { font-size: 26px; color: #0e5385; }
+  .sim-badge { display: inline-block; background: #FEF3C7; color: #92400E; border: 1px solid var(--accent); font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 99px; margin-left: 8px; }
+  @media print {
+    body * { visibility: hidden; }
+    #print-lkpd, #print-lkpd * { visibility: visible; }
+    #print-lkpd { position: fixed; inset: 0; background: #fff; padding: 24px; font-size: 13px; color: #000; }
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="efek-salah"></div>
+    <section id="scr-judul" class="screen active">
+      <div class="bg"><img id="cfg-bgjudul" src="" alt="" onerror="this.style.display='none'"></div>
+      <div class="judul-topright">
+        <button class="icon-btn home-section-btn" data-sfx onclick="openModal('modal-info')" title="Data Pelajaran">📘 Data Pelajaran</button>
+        <button class="icon-btn home-section-btn" data-sfx onclick="openModal('modal-dev')" title="Profil Pengembang">👩‍🏫 Profil</button>
+        <button class="icon-btn home-section-btn" data-sfx onclick="openModal('modal-ref')" title="Referensi">📚 Referensi</button>
+      </div>
+      <div class="judul-center">
+        <div class="pita">🧪 Kimia Analisis SMK • Fase F / Kelas XII • SMK Negeri 5 Bandung</div>
+        <h1 class="judul-utama" id="cfg-judul">ANALISIS KADAR PROTEIN METODE KJELDAHL</h1>
+        <p class="judul-sub" id="cfg-subjudul">Memahami Prinsip Destruksi, Destilasi, Titrasi Asam-Basa, dan Perhitungan Kadar Protein Kasar dalam Bahan Pangan</p>
+        <button class="btn btn-kuning mulai-btn" data-sfx onclick="openModal('modal-login')">▶ MULAI BELAJAR</button>
+      </div>
+    </section>
+
+    <section id="scr-menu" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar"><span id="cfg-judul-menu">Analisis Kadar Protein Metode Kjeldahl</span><small id="menu-identitas-peserta">Pilih kegiatan belajar kalian</small></div>
+        <div class="spacer"></div>
+        <button class="icon-btn" data-sfx onclick="goJudul()" title="Beranda">⌂</button>
+      </div>
+      <div class="menu-head">
+        <h2>Mau melakukan apa hari ini?</h2>
+        <p>Mulailah dari <b>Belajar</b>, lanjut ke <b>Lab Maya</b>, kemudian <b>Bermain</b>, dan uji pemahamanmu di <b>Berlatih</b>.</p>
+      </div>
+      <div class="menu-cards empat">
+        <button class="menu-card mc-belajar" data-sfx onclick="startBelajar()">
+          <div class="lab-menu-emoji" aria-hidden="true">📘</div>
+          <div class="mc-judul">Belajar</div>
+          <div class="mc-sub">7 Halaman Materi</div>
+        </button>
+        <button class="menu-card mc-lab" data-sfx onclick="startLabMaya()" aria-label="Buka Lab Maya">
+          <div class="lab-menu-emoji" aria-hidden="true">⚗️</div>
+          <div class="mc-judul">Lab Maya</div>
+          <div class="mc-sub">Simulasi &amp; LKPD</div>
+        </button>
+        <button class="menu-card mc-bermain" data-sfx onclick="startBermain()">
+          <div class="lab-menu-emoji" aria-hidden="true">🎮</div>
+          <div class="mc-judul">Bermain</div>
+          <div class="mc-sub">Permainan Interaktif</div>
+        </button>
+        <button class="menu-card mc-berlatih" data-sfx onclick="startBerlatih()">
+          <div class="lab-menu-emoji" aria-hidden="true">📝</div>
+          <div class="mc-judul">Berlatih</div>
+          <div class="mc-sub">20 Soal Evaluasi</div>
+        </button>
+      </div>
+    </section>
+
+    <section id="scr-belajar" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Belajar<small id="belajar-sub">Materi</small></div>
+        <div class="spacer"></div>
+        <div class="progress-wrap"><span class="progress-label" id="belajar-plabel">1/7</span><div class="progress-track"><div class="progress-fill" id="belajar-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="belajar-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" id="belajar-prev" data-sfx onclick="belajarPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="belajar-next" data-sfx onclick="belajarNext()">Selanjutnya ▶</button>
+      </div>
+    </section>
+
+    <section id="scr-lab" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">🔬 Lab Maya<small id="lab-subjudul">Simulasi Analisis Kadar Protein Metode Kjeldahl</small></div>
+        <div class="spacer"></div>
+        <div id="lab-save-status" class="lab-save-status" role="status">Belum ada catatan</div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Kembali ke menu">☰</button>
+      </div>
+      <nav class="lab-tabs" aria-label="Tab Lab Maya">
+        <button id="lab-tab-prosedur" class="lab-tab active" data-sfx onclick="labTab('prosedur')">📋 Prosedur &amp; K3</button>
+        <button id="lab-tab-simulasi" class="lab-tab" data-sfx onclick="labTab('simulasi')">⚡ Simulasi</button>
+        <button id="lab-tab-lkpd" class="lab-tab" data-sfx onclick="labTab('lkpd')">📝 LKPD</button>
+        <button id="lab-tab-evaluasi" class="lab-tab" data-sfx onclick="labTab('evaluasi')">✅ Evaluasi (5 Soal)</button>
+      </nav>
+      <div id="lab-content" class="lab-content" role="region" aria-live="polite"></div>
+      <div class="lab-bottom">
+        <span>💡 DATA SIMULASI VIRTUAL • Bukan pengganti SOP praktikum nyata laboratorium.</span>
+        <div class="lab-bottom-actions">
+          <button class="lab-button secondary" data-sfx onclick="labTab('lkpd')">📝 Buka LKPD</button>
+          <button class="lab-button primary" data-sfx onclick="labDownloadPDF()">⬇ Unduh LKPD PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scr-bermain" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Bermain<small id="bermain-sub">Aktivitas Interaktif</small></div>
+        <div class="spacer"></div>
+        <div class="skor-badge">🏆 Skor: <span id="skor-bermain-angka">0</span></div>
+        <div class="progress-wrap" style="margin-left:10px"><span class="progress-label" id="bermain-plabel">1/8</span><div class="progress-track" style="width:120px"><div class="progress-fill" id="bermain-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="bermain-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" data-sfx onclick="bermainPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="bermain-next" data-sfx onclick="bermainNext()" disabled>Selanjutnya ▶</button>
+      </div>
+    </section>
+
+    <section id="scr-berlatih" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Berlatih<small id="berlatih-sub">Uji Pemahaman (20 Soal)</small></div>
+        <div class="spacer"></div>
+        <div class="skor-badge">⭐ Benar: <span id="skor-latih-angka">0</span></div>
+        <div class="progress-wrap" style="margin-left:10px"><span class="progress-label" id="berlatih-plabel">1/20</span><div class="progress-track" style="width:150px"><div class="progress-fill" id="berlatih-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="berlatih-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" data-sfx onclick="berlatihPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="berlatih-next" data-sfx onclick="berlatihNext()" disabled>Selanjutnya ▶</button>
+      </div>
+    </section>
+
+    <!-- MODALS -->
+    <div class="modal-bg" id="modal-login">
+      <div class="modal" style="width: 540px; text-align: center; padding: 40px;">
+        <button class="tutup" data-sfx onclick="closeModal('modal-login')">✕</button>
+        <h3>Selamat Datang!</h3>
+        <p style="margin-bottom:18px;">Silakan isi identitasmu sebelum mulai belajar Kimia Analisis.</p>
+        <label for="in-nama" style="display:block;text-align:left;font-weight:900;color:#0D47A1">Nama Lengkap</label>
+        <input type="text" id="in-nama" class="input-form" placeholder="Masukkan nama lengkap" required autocomplete="name">
+        <label for="in-kelas" style="display:block;text-align:left;font-weight:900;color:#0D47A1">Kelas</label>
+        <input type="text" id="in-kelas" class="input-form" placeholder="Contoh: XII KA-1" required>
+        <label for="in-sekolah" style="display:block;text-align:left;font-weight:900;color:#0D47A1">Asal Sekolah</label>
+        <input type="text" id="in-sekolah" class="input-form" placeholder="Contoh: SMK Negeri 5 Bandung" value="SMK Negeri 5 Bandung">
+        <div id="login-pesan" role="alert" style="color:var(--salah); font-weight:bold; margin-bottom:12px; display:none;">⚠️ Nama dan kelas wajib diisi.</div>
+        <button class="btn btn-kuning" style="width:100%; height:60px; font-size:22px; margin-top:6px;" data-sfx onclick="simpanIdentitas()">Mulai Belajar ▶</button>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="modal-info">
+      <div class="modal">
+        <button class="tutup" data-sfx onclick="closeModal('modal-info')">✕</button>
+        <h3>📘 Data Pelajaran</h3>
+        <table class="info-tabel">
+          <tr><td>Fase / Kelas</td><td id="cfg-fase"></td></tr>
+          <tr><td>Mata Pelajaran</td><td id="cfg-mapel"></td></tr>
+          <tr><td>Unit</td><td id="cfg-unit"></td></tr>
+          <tr><td>Sub Unit</td><td id="cfg-subunit"></td></tr>
+          <tr><td>Tujuan Pembelajaran</td><td id="cfg-tp"></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="modal-dev">
+      <div class="modal" style="width: 750px; padding: 36px;">
+        <button class="tutup" data-sfx onclick="closeModal('modal-dev')">✕</button>
+        <h3 style="text-align: center; margin-bottom: 20px;">👩‍🏫 Profil Pengembang</h3>
+        <div style="display: flex; gap: 26px; align-items: center; background: #F8FAFC; padding: 24px; border-radius: 26px; border: 2px solid var(--garis);">
+          <div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+            <img id="cfg-foto" src="./asset/img/profil.png" alt="Foto Pengembang" style="width: 140px; height: 175px; border-radius: 16px; object-fit: cover; background: var(--primary); border: 4px solid #fff;" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 120%22><rect width=%22100%22 height=%22120%22 fill=%22%231565C0%22/><text x=%2250%22 y=%2272%22 font-size=%2246%22 text-anchor=%22middle%22 fill=%22white%22>👩‍🔬</text></svg>'">
+            <div id="cfg-nama2" style="background: var(--accent); color: #fff; font-weight: 900; padding: 6px 16px; border-radius: 99px; font-size: 14px;"></div>
+          </div>
+          <div style="flex: 1;">
+            <table class="info-tabel" style="margin-top: 0;">
+              <tr><td>Nama Pengembang</td><td id="cfg-nama" style="font-weight: 800; color: var(--primary-tua); font-size: 20px;"></td></tr>
+              <tr><td>Instansi</td><td id="cfg-instansi"></td></tr>
+              <tr><td>Surel</td><td id="cfg-surel"></td></tr>
+              <tr><td>Tahun Pembuatan</td><td id="cfg-tahun"></td></tr>
+              <tr><td>Jenis Media</td><td id="cfg-jenis"></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="modal-ref">
+      <div class="modal" style="width: 960px; padding: 32px 38px;">
+        <button class="tutup" data-sfx onclick="closeModal('modal-ref')">✕</button>
+        <h3>📚 Referensi Ilmiah &amp; Aset</h3>
+        <h4 style="font-size:19px;color:var(--primary-tua);margin:10px 0 6px;">Sumber Materi</h4>
+        <ol class="referensi-list" id="cfg-ref-materi"></ol>
+        <h4 style="font-size:19px;color:var(--primary-tua);margin:10px 0 6px;">Sumber Aset Visual dan Audio</h4>
+        <ol class="referensi-list" id="cfg-ref-aset"></ol>
+        <h4 style="font-size:19px;color:var(--primary-tua);margin:10px 0 6px;">Keterangan Kecerdasan Artifisial</h4>
+        <ul class="referensi-list" id="cfg-ref-ai"></ul>
+      </div>
+    </div>
+
+    <div id="audio-widget">
+      <button class="icon-btn-small" id="sound-toggle" data-sfx="no" onclick="toggleSound()" title="Suara">🔊</button>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" oninput="changeVolume(this.value)">
+    </div>
+  </div>
+</div>
+<div id="print-lkpd" style="display:none;"></div>
+
+<script>
+/* ##############################################################
+   #  BAGIAN A — KONFIGURASI MATERI KJELDAHL                    #
+   ############################################################## */
+const CONFIG = {
+  judul: 'ANALISIS KADAR PROTEIN METODE KJELDAHL',
+  subJudul: 'Memahami Prinsip Destruksi, Destilasi, Titrasi Asam-Basa, dan Perhitungan Kadar Protein Kasar dalam Bahan Pangan',
+  fase: 'Fase F / Kelas XII SMK',
+  mapel: 'Kimia Analisis',
+  unit: 'Analisis Proksimat',
+  subUnit: 'Analisis Kadar Protein Metode Kjeldahl',
+  tp: 'Peserta didik mampu menjelaskan konsep protein dan asam amino, prinsip analisis protein kasar metode Kjeldahl berbasis nitrogen total (destruksi, destilasi, titrasi, dan peran blanko), membedakan nitrogen protein dan NPN, menghitung ΔV, %N, dan %Protein Kasar dengan faktor konversi yang tepat, menganalisis sumber kesalahan, serta menerapkan K3 dan pengelolaan limbah laboratorium secara teliti dan bertanggung jawab.',
+  logo: './asset/img/logo.png',
+  bgJudul: './asset/img/bg_judul.jpg',
+  profil: {
+    nama: 'Nursuharni, S.Si.',
+    instansi: 'SMK Negeri 5 Bandung',
+    surel: 'nursuharni@smkn5bandung.sch.id',
+    tahun: '2026',
+    jenis: 'Media Pembelajaran Interaktif (MPI)',
+    foto: './asset/img/profil.png'
+  },
+  referensi: {
+    materi: [
+      'Badan Standardisasi Nasional. SNI 01-2891-1992. Cara Uji Makanan dan Minuman (Penentuan Kadar Protein Metode Kjeldahl).',
+      'AOAC International. Official Methods of Analysis (AOAC 981.10 / 991.20 / 2001.11) — Penentuan Nitrogen/Protein Metode Kjeldahl.',
+      'ISO 1871:2009. Food and feed products — General guidelines for the determination of nitrogen by the Kjeldahl method.',
+      'IUPAC. Compendium of Chemical Terminology (Gold Book). https://goldbook.iupac.org/',
+      'Kementerian Pendidikan Dasar dan Menengah. Dokumen Capaian Pembelajaran Kimia Analisis SMK yang berlaku. https://kurikulum.kemdikbud.go.id/',
+      'FAO. Food Energy – Methods of Analysis and Conversion Factors (Acuan faktor konversi nitrogen ke protein).'
+    ],
+    aset: [
+      'OpenAI. (2026). ChatGPT. Ilustrasi, elemen visual, desain, dan gambar pendukung (struktur asam amino, sampel pangan, lemari asam, rangkaian alat destruksi, destilasi, dan titrasi) dibuat menggunakan AI dengan memperhatikan ketepatan ilmiah. https://openai.com/policies/row-terms-of-use/'
+    ],
+    ai: [
+      'Ilustrasi dan gambar pada halaman Home, Belajar, Lab Maya, Bermain, dan Berlatih dapat dibuat menggunakan AI generatif.',
+      'Seluruh materi, persamaan reaksi, soal, pembahasan, dan model simulasi telah disusun dan diverifikasi kebenaran ilmiahnya untuk pembelajaran Kimia Analisis SMK.',
+      'Seluruh angka pengukuran pada simulasi merupakan DATA SIMULASI edukatif, bukan hasil uji laboratorium nyata.'
+    ]
+  }
+};
+
+/* ====== MENU BELAJAR: 7 HALAMAN (6 SUBMATERI + 1 KESIMPULAN) ====== */
+const MATERI = [
+  {
+    judul: '1. Mengenal Protein dan Asam Amino',
+    img: './asset/img/materi_1.png',
+    emojiFallback: '🧬',
+    intro: 'Protein adalah makromolekul penting dalam bahan pangan yang memiliki satu ciri khas utama: mengandung unsur Nitrogen (N).',
+    isi: `<p><b>Protein</b> adalah senyawa organik makromolekul yang tersusun atas rantai panjang <b>asam amino</b>. Dalam bahan pangan, protein berperan sebagai zat pembangun jaringan tubuh, pembentuk enzim, dan penentu mutu gizi produk.</p>
+    <ul>
+      <li><b>Unsur Penyusun:</b> Karbon (C), Hidrogen (H), Oksigen (O), dan <b>Nitrogen (N)</b> (sekitar 16%), serta sedikit Sulfur (S) atau Fosfor (P). Unsur <b>N</b> menjadi ciri khas pembeda protein dari karbohidrat dan lemak.</li>
+      <li><b>Struktur Asam Amino:</b> Memiliki gugus amina (<b>&minus;NH<sub>2</sub></b>) dan gugus karboksil (<b>&minus;COOH</b>). Dua asam amino bergabung membentuk <b>ikatan peptida (&minus;CO&minus;NH&minus;)</b>.</li>
+      <li><b>Analogi Sederhana:</b> Bayangkan <i>asam amino sebagai manik-manik</i>, sedangkan <i>protein adalah kalung rantai panjang</i> yang dirangkai dari banyak manik-manik tersebut.</li>
+      <li><b>Sumber Pangan:</b> Hewani (susu, telur, daging, ikan) dan nabati (kedelai, kacang-kacangan, gandum).</li>
+      <li><b>Pentingnya Analisis:</b> Menentukan nilai gizi label pangan, pengendalian mutu (QC), dan mencegah pemalsuan produk.</li>
+    </ul>`,
+    kuis: { tanya: 'Unsur kimia yang menjadi ciri khas utama protein dan dijadikan dasar pengukuran pada metode Kjeldahl adalah ...', o: ['Nitrogen (N)', 'Kalsium (Ca)', 'Natrium (Na)'], j: 0 }
+  },
+  {
+    judul: '2. Prinsip Metode Kjeldahl & Protein Kasar',
+    img: './asset/img/materi_2.png',
+    emojiFallback: '⚗️',
+    intro: 'Metode Kjeldahl (ditemukan Johan Kjeldahl, 1883) tidak mengukur protein secara langsung, melainkan mengukur Nitrogen Total.',
+    isi: `<p><b>Prinsip Utama:</b> Mengonversi seluruh nitrogen organik dalam sampel menjadi ion amonium dalam bentuk <b>(NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub></b>, membebaskannya sebagai gas amonia (<b>NH<sub>3</sub></b>), lalu menentukannya secara titrimetri.</p>
+    <table class="materi-tabel">
+      <tr><th>Tahap</th><th>Tujuan Utama</th><th>Pereaksi Kunci</th></tr>
+      <tr><td><b>1. Destruksi</b></td><td>Mengubah N organik &rarr; (NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub></td><td>H<sub>2</sub>SO<sub>4</sub> pekat, K<sub>2</sub>SO<sub>4</sub>, katalis (CuSO<sub>4</sub>/Se)</td></tr>
+      <tr><td><b>2. Destilasi</b></td><td>Membebaskan &amp; menangkap gas NH<sub>3</sub></td><td>NaOH pekat berlebih &amp; penangkap H<sub>3</sub>BO<sub>3</sub></td></tr>
+      <tr><td><b>3. Titrasi</b></td><td>Menentukan jumlah NH<sub>3</sub> tertangkap</td><td>Larutan standar HCl &amp; indikator campuran</td></tr>
+    </table>
+    <ul>
+      <li><b>Nitrogen Total &amp; Protein Kasar (Crude Protein):</b> Hasil perhitungan disebut <b>protein kasar</b> karena metode ini mengukur seluruh nitrogen, baik dari protein murni maupun dari <b>Nitrogen Nonprotein (NPN)</b> seperti urea, asam amino bebas, atau bahan pemalsu (melamin).</li>
+    </ul>`,
+    kuis: { tanya: 'Mengapa hasil analisis metode Kjeldahl disebut sebagai "protein kasar" (crude protein)?', o: ['Karena metode ini mengukur nitrogen total termasuk NPN, bukan protein murni secara langsung', 'Karena sampel bahan pangan tidak dihaluskan sebelum ditimbang'], j: 0 }
+  },
+  {
+    judul: '3. Tahap Destruksi (Digestion)',
+    img: './asset/img/materi_3.png',
+    emojiFallback: '🔥',
+    intro: 'Pada tahap pertama ini, matriks bahan pangan dihancurkan menggunakan asam sulfat pekat dan pemanasan tinggi.',
+    isi: `<p><b>Tujuan Destruksi:</b> Memecah senyawa organik kompleks (karbohidrat, lemak, protein) sehingga seluruh nitrogen organik terkonversi menjadi amonium sulfat, <b>(NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub></b>.</p>
+    <div class="rumus-box">Senyawa N organik + H<sub>2</sub>SO<sub>4</sub> &xrightarrow;<sup>katalis, &Delta;</sup> (NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub> + CO<sub>2</sub>&uarr; + H<sub>2</sub>O</div>
+    <ul>
+      <li><b>H<sub>2</sub>SO<sub>4</sub> pekat:</b> Agen pengoksidasi kuat dan penghancur bahan organik.</li>
+      <li><b>K<sub>2</sub>SO<sub>4</sub> (atau Na<sub>2</sub>SO<sub>4</sub>):</b> Menaikkan titik didih H<sub>2</sub>SO<sub>4</sub> agar proses oksidasi berlangsung lebih cepat dan sempurna.</li>
+      <li><b>Katalisator (CuSO<sub>4</sub> atau Selenium):</b> Mempercepat laju reaksi destruksi.</li>
+      <li><b>Tanda Selesai:</b> Larutan berubah dari hitam pekat menjadi <b>jernih atau hijau kebiruan jernih</b> (tergantung katalis).</li>
+    </ul>
+    <div class="k3-box"><b>⚠️ K3 Laboratorium:</b> Destruksi menghasilkan uap asam korosif dan gas SO<sub>2</sub> beracun. Proses <b>wajib dilakukan di dalam lemari asam (fume hood)</b> dengan APD lengkap.</div>`,
+    kuis: { tanya: 'Fungsi utama penambahan K₂SO₄ pada tahap destruksi metode Kjeldahl adalah ...', o: ['Menaikkan titik didih larutan H₂SO₄ agar destruksi sempurna', 'Menetralkan asam sulfat pekat sebelum pemanasan'], j: 0 }
+  },
+  {
+    judul: '4. Tahap Destilasi (Distillation)',
+    img: './asset/img/materi_4.png',
+    emojiFallback: '🧪',
+    intro: 'Ion amonium hasil destruksi kini dibebaskan menjadi gas amonia (NH₃) lalu ditangkap agar tidak hilang ke udara.',
+    isi: `<p><b>Tujuan Destilasi:</b> Membebaskan gas amonia (<b>NH<sub>3</sub></b>) dari (NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub> menggunakan basa kuat, lalu menangkapnya dalam larutan penampung.</p>
+    <ul>
+      <li><b>Fungsi NaOH pekat berlebih:</b> Menetralkan sisa H<sub>2</sub>SO<sub>4</sub> dan menciptakan suasana basa kuat agar ion NH<sub>4</sub><sup>+</sup> berubah menjadi gas NH<sub>3</sub>.</li>
+    </ul>
+    <div class="rumus-box">(NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub> + 2NaOH &rarr; 2NH<sub>3</sub>&uarr; + Na<sub>2</sub>SO<sub>4</sub> + 2H<sub>2</sub>O</div>
+    <ul>
+      <li><b>Fungsi Larutan Asam Borat (H<sub>3</sub>BO<sub>3</sub>):</b> Menangkap gas NH<sub>3</sub> pada mekanisme <b>titrasi langsung</b> membentuk ion amonium dan ion borat:</li>
+    </ul>
+    <div class="rumus-box">NH<sub>3</sub> + H<sub>3</sub>BO<sub>3</sub> &rarr; NH<sub>4</sub><sup>+</sup> + H<sub>2</sub>BO<sub>3</sub><sup>&minus;</sup></div>
+    <ul>
+      <li><b>Kunci Ketelitian:</b> Ujung pipa kondensor <b>wajib tercelup</b> dalam larutan H<sub>3</sub>BO<sub>3</sub> agar gas NH<sub>3</sub> tidak lolos ke udara. <i>(Catatan: selain titrasi langsung dengan H<sub>3</sub>BO<sub>3</sub>, terdapat varian titrasi balik menggunakan asam kuat berlebih).</i></li>
+    </ul>`,
+    kuis: { tanya: 'Gas apa yang dibebaskan ketika larutan (NH₄)₂SO₄ direaksikan dengan NaOH pekat berlebih?', o: ['Gas amonia (NH₃)', 'Gas karbon dioksida (CO₂)', 'Gas oksigen (O₂)'], j: 0 }
+  },
+  {
+    judul: '5. Tahap Titrasi & Perhitungan Kadar Protein',
+    img: './asset/img/materi_5.png',
+    emojiFallback: '📊',
+    intro: 'Jumlah ion borat (H₂BO₃⁻) yang setara dengan NH₃ ditentukan melalui titrasi asam-basa langsung menggunakan HCl standar.',
+    isi: `<p><b>Reaksi Titrasi Langsung:</b> Ion H<sub>2</sub>BO<sub>3</sub><sup>&minus;</sup> dititrasi dengan larutan standar HCl (atau H<sub>2</sub>SO<sub>4</sub>):</p>
+    <div class="rumus-box">H<sub>2</sub>BO<sub>3</sub><sup>&minus;</sup> + H<sup>+</sup> &rarr; H<sub>3</sub>BO<sub>3</sub></div>
+    <ul>
+      <li><b>Indikator Campuran (Metil Merah + Bromokresol Hijau):</b> Berubah warna dari <b>hijau kebiruan</b> menjadi <b>merah muda / abu-abu kemerahan</b> tepat pada titik akhir titrasi.</li>
+      <li><b>Fungsi Blanko:</b> Pengujian tanpa sampel untuk mengoreksi nitrogen dari pereaksi/lingkungan. Pada titrasi langsung, <b>V<sub>sampel</sub> &gt; V<sub>blanko</sub></b>.</li>
+    </ul>
+    <div class="rumus-box">
+      &Delta;V = V<sub>sampel</sub> &minus; V<sub>blanko</sub><br>
+      %N = [(&Delta;V &times; N<sub>HCl</sub> &times; 14,007 &times; fp) / massa sampel (mg)] &times; 100%<br>
+      %Protein Kasar = %N &times; Faktor Konversi (FK)
+    </div>
+    <p><b>Contoh (DATA SIMULASI):</b> Massa sampel = 1,0000 g (1000 mg), V<sub>sampel</sub> = 15,50 mL, V<sub>blanko</sub> = 0,50 mL, N<sub>HCl</sub> = 0,1000 N, fp = 1, FK = 6,25.<br>
+    &rarr; &Delta;V = 15,50 &minus; 0,50 = <b>15,00 mL</b>.<br>
+    &rarr; %N = (15,00 &times; 0,1000 &times; 14,007 / 1000) &times; 100% = <b>2,10%</b>.<br>
+    &rarr; %Protein Kasar = 2,10% &times; 6,25 = <b>13,13%</b>.</p>`,
+    kuis: { tanya: 'Mengapa pengujian blanko wajib dilakukan dalam analisis protein metode Kjeldahl?', o: ['Untuk mengoreksi kontaminasi nitrogen yang berasal dari reagen atau lingkungan', 'Untuk mempercepat perubahan warna indikator saat titrasi'], j: 0 }
+  },
+  {
+    judul: '6. Faktor Konversi, Keterbatasan & Kesalahan',
+    img: './asset/img/materi_6.png',
+    emojiFallback: '⚖️',
+    intro: 'Pemilihan faktor konversi yang tepat dan pengendalian kesalahan teknis sangat menentukan keakuratan hasil analisis.',
+    isi: `<ul>
+      <li><b>Asal Faktor Konversi 6,25:</b> Rata-rata protein mengandung 16% nitrogen, sehingga FK = 100 / 16 = <b>6,25</b>.</li>
+      <li><b>Faktor Konversi Spesifik (FAO/SNI):</b> Susu &amp; produk olahannya = <b>6,38</b>; gandum/tepung terigu = <b>5,70</b>; kedelai = <b>5,71–6,25</b> (sesuai standar acuan); pangan umum = <b>6,25</b>.</li>
+      <li><b>Keterbatasan (NPN):</b> Metode Kjeldahl tidak bisa membedakan nitrogen protein dan <b>NPN</b>, sehingga rentan terhadap pemalsuan pangan (misalnya penambahan <i>melamin</i> atau <i>urea</i> yang kaya nitrogen).</li>
+      <li><b>Sumber Kesalahan:</b> Destruksi tidak sempurna, kebocoran alat destilasi / ujung kondensor tidak tercelup (gas NH<sub>3</sub> lolos), NaOH kurang, salah baca buret, atau salah memilih FK.</li>
+    </ul>
+    <div class="rumus-box"><b>🔍 Studi Kasus:</b> Analis A dan B menguji sampel susu yang sama. Analis A lupa mencelupkan ujung pipa destilasi ke dalam H<sub>3</sub>BO<sub>3</sub>, sedangkan Analis B melakukannya benar. <b>Dampaknya:</b> Sebagian gas NH<sub>3</sub> milik Analis A menguap bebas &rarr; volume titrasi HCl lebih kecil &rarr; kadar protein terukur <b>lebih rendah dari sebenarnya</b>.</div>`,
+    kuis: { tanya: 'Faktor konversi spesifik yang umum digunakan untuk produk susu menurut standar acuan adalah ...', o: ['6,38', '5,70', '6,25'], j: 0 }
+  },
+  {
+    judul: '7. Kesimpulan',
+    img: './asset/img/materi_7.png',
+    emojiFallback: '🎓',
+    intro: 'Mari kita rangkum seluruh konsep inti Analisis Kadar Protein Metode Kjeldahl.',
+    isi: `<ul>
+      <li><b>Protein</b> tersusun atas asam amino dengan unsur khas <b>Nitrogen (N)</b> yang menjadi dasar pengukuran metode Kjeldahl.</li>
+      <li><b>Tiga Tahap Utama:</b> <b>Destruksi</b> (H<sub>2</sub>SO<sub>4</sub> pekat, K<sub>2</sub>SO<sub>4</sub>, katalis) &rarr; <b>Destilasi</b> (NaOH pekat, penangkap H<sub>3</sub>BO<sub>3</sub>) &rarr; <b>Titrasi</b> (HCl standar, indikator campuran).</li>
+      <li><b>Blanko &amp; Perhitungan:</b> &Delta;V = V<sub>sampel</sub> &minus; V<sub>blanko</sub> digunakan menghitung <b>%N</b>, lalu dikalikan <b>Faktor Konversi</b> menjadi <b>%Protein Kasar</b>.</li>
+      <li><b>Keterbatasan &amp; K3:</b> Tidak membedakan NPN; selalu lakukan destruksi di lemari asam, gunakan APD lengkap, dan kelola limbah asam/basa serta katalis logam berat sesuai SOP.</li>
+    </ul>
+    <div class="k3-box" style="font-size:18px;font-weight:800;text-align:center;">"Angka kadar protein bukan sekadar hasil perkalian rumus, melainkan cerminan ketelitian, pemahaman reaksi, dan integritas seorang analis kimia dalam menjaga mutu dan keamanan pangan."</div>`
+  }
+];
+
+/* ====== LAB MAYA CONFIG ====== */
+const LAB_CONFIG = {
+  judul: 'SIMULASI ANALISIS KADAR PROTEIN METODE KJELDAHL',
+  subjudul: 'Menganalisis Hubungan Volume Titrasi, Selisih Blanko, Kadar Nitrogen Total, dan Kadar Protein Kasar pada Sampel Pangan.',
+  tujuan: [
+    'Memahami hubungan antara volume titrasi sampel, volume blanko, dan kadar nitrogen.',
+    'Menghitung selisih volume titrasi (ΔV) pada metode Kjeldahl titrasi langsung.',
+    'Menghitung kadar nitrogen total (%N) dan kadar protein kasar (%Protein) dari data simulasi.',
+    'Menganalisis pengaruh perubahan volume titrasi terhadap hasil kadar protein.',
+    'Mengidentifikasi kemungkinan kesalahan pengujian berdasarkan anomali data.'
+  ],
+  prosedur: [
+    'Buka tab Simulasi dan baca parameter tetap simulasi (massa sampel 1,0000 g; HCl 0,1000 N; fp = 1; FK = 6,25).',
+    'Atur slider Variabel A (Volume Titrasi Sampel) sesuai skenario uji yang diinginkan.',
+    'Atur slider Variabel B (Volume Titrasi Blanko) untuk mengamati pengaruh koreksi blanko.',
+    'Amati hasil perhitungan otomatis ΔV, %N, %Protein Kasar, serta perubahan grafik batang interaktif.',
+    'Klik tombol "Rekam ke Tabel LKPD" untuk menyimpan minimal 3 variasi data simulasi.',
+    'Buka tab LKPD untuk mengisi hipotesis, analisis, kesimpulan, dan refleksi.',
+    'Simpan jawaban dan unduh LKPD dalam format PDF, lalu kerjakan 5 soal pada tab Evaluasi.'
+  ],
+  pengingat: [
+    'Analisis Kjeldahl melibatkan H₂SO₄ pekat dan NaOH pekat yang sangat korosif.',
+    'Tahap destruksi menghasilkan uap asam berbahaya sehingga wajib dilakukan di lemari asam (fume hood).',
+    'Katalis logam berat (selenium atau tembaga) beracun; limbahnya tidak boleh dibuang ke saluran air biasa.',
+    'Gunakan APD lengkap (jas lab, kacamata pelindung, sarung tangan tahan kimia, masker) sesuai SOP.',
+    'Penggunaan bahan kimia nyata hanya boleh dilakukan pada praktikum resmi dengan pengawasan guru.',
+    'MPI ini merupakan simulasi digital, bukan pengganti SOP laboratorium.'
+  ],
+  simulasi: {
+    labelA: 'Volume Titrasi Sampel (V sampel)', minA: 2.00, maxA: 30.00, awalA: 15.50, langkahA: 0.10, satuanA: 'mL',
+    labelB: 'Volume Titrasi Blanko (V blanko)', minB: 0.10, maxB: 2.00, awalB: 0.50, langkahB: 0.05, satuanB: 'mL',
+    massaMg: 1000, nHCl: 0.1000, fp: 1, fk: 6.25
+  },
+  lkpd: {
+    hipotesis: 'Tuliskan hipotesismu: Bagaimana hubungan banyaknya gas NH₃ yang tertangkap dengan volume HCl yang dibutuhkan, apa peran blanko, dan bagaimana pengaruh ΔV terhadap kadar protein?',
+    analisis: 'Analisis hasil rekaman datamu: (1) Bagaimana pengaruh kenaikan V sampel dan V blanko terhadap ΔV, %N, dan %Protein? (2) Apa fungsi H₂SO₄, K₂SO₄, katalis, NaOH, dan H₃BO₃? (3) Apa dampak kebocoran gas NH₃ saat destilasi dan mengapa FK 6,25 digunakan?',
+    kesimpulan: 'Simpulkan prinsip tiga tahap metode Kjeldahl, peran pengujian blanko, serta cara menghitung %N dan %Protein Kasar.',
+    refleksi: 'Tuliskan refleksimu mengenai pentingnya ketelitian, K3 laboratorium, dan integritas seorang analis kimia dalam pengujian pangan.'
+  },
+  evaluasi: [
+    {
+      tanya: '1. (DATA SIMULASI) Pada simulasi dengan massa sampel 1,0000 g, HCl 0,1000 N, fp = 1, diperoleh V sampel = 12,40 mL dan V blanko = 0,40 mL. Berapakah nilai ΔV?',
+      opsi: ['11,60 mL', '12,00 mL', '12,40 mL', '12,80 mL', '13,00 mL'], j: 1,
+      bahas: 'ΔV = V sampel − V blanko = 12,40 − 0,40 = 12,00 mL.'
+    },
+    {
+      tanya: '2. (DATA SIMULASI) Berdasarkan nilai ΔV = 12,00 mL pada soal nomor 1 (Ar N = 14,007), berapakah kadar nitrogen total (%N)?',
+      opsi: ['0,84%', '1,20%', '1,68%', '2,10%', '2,80%'], j: 2,
+      bahas: '%N = (12,00 × 0,1000 × 14,007 / 1000) × 100% = 1,68%.'
+    },
+    {
+      tanya: '3. (DATA SIMULASI) Jika kadar nitrogen total (%N) sampel adalah 1,68% dan digunakan faktor konversi umum 6,25, maka kadar protein kasarnya adalah ...',
+      opsi: ['8,40%', '9,58%', '10,50%', '11,20%', '12,50%'], j: 2,
+      bahas: '%Protein Kasar = 1,68% × 6,25 = 10,50%.'
+    },
+    {
+      tanya: '4. Dalam simulasi, apabila V sampel tetap tetapi V blanko meningkat dari 0,30 mL menjadi 1,50 mL, maka dampak terhadap %Protein Kasar adalah ...',
+      opsi: ['Meningkat tajam', 'Menurun karena ΔV mengecil', 'Tetap sama', 'Menjadi 100%', 'Tidak dapat dihitung'], j: 1,
+      bahas: 'Karena ΔV = V sampel − V blanko, kenaikan V blanko akan memperkecil ΔV sehingga %N dan %Protein Kasar menurun.'
+    },
+    {
+      tanya: '5. Pada simulasi titrasi langsung, jika muncul anomali V sampel ≤ V blanko, kemungkinan penyebab paling logis secara analisis adalah ...',
+      opsi: ['Sampel mengandung protein sangat tinggi', 'Gas NH₃ lolos/hilang saat destilasi atau destruksi gagal', 'Faktor konversi terlalu besar', 'Indikator terlalu sedikit', 'Labu Kjeldahl terlalu bersih'], j: 1,
+      bahas: 'V sampel ≤ V blanko menandakan hampir tidak ada NH₃ yang tertangkap (destruksi gagal, NaOH kurang, atau kebocoran destilasi) atau blanko terkontaminasi berat.'
+    }
+  ]
+};
+
+function hitungModelSimulasi(a, b) {
+  const vSampel = parseFloat(a), vBlanko = parseFloat(b);
+  const deltaV = vSampel - vBlanko;
+  if (deltaV <= 0) {
+    return {
+      nilai: 0, deltaV: deltaV, persenN: 0, persenProtein: 0, valid: false,
+      keterangan: '⚠️ PERINGATAN ANOMALI: Volume sampel tidak boleh lebih kecil atau sama dengan volume blanko pada kondisi normal titrasi langsung.'
+    };
+  }
+  const persenN = (deltaV * LAB_CONFIG.simulasi.nHCl * 14.007 * LAB_CONFIG.simulasi.fp / LAB_CONFIG.simulasi.massaMg) * 100;
+  const persenProtein = persenN * LAB_CONFIG.simulasi.fk;
+  let kat = persenProtein < 5 ? 'rendah' : (persenProtein <= 15 ? 'sedang' : 'tinggi');
+  return {
+    nilai: persenProtein, deltaV, persenN, persenProtein, valid: true,
+    keterangan: `✅ DATA SIMULASI VALID: ΔV = ${deltaV.toFixed(2)} mL menghasilkan %N = ${persenN.toFixed(2)}% dan %Protein Kasar = ${persenProtein.toFixed(2)}% (kategori kadar protein ${kat}).`
+  };
+}
+
+/* ====== MENU BERMAIN ====== */
+const dataBermain = [
+  {
+    t: 'jodoh', sub: 'Permainan 1A — Pasangkan Istilah & Pengertian',
+    ins: 'Pasangkan istilah tahap & pereaksi destruksi Kjeldahl di kiri dengan pengertiannya di kanan!',
+    pairs: [
+      { n: 1, teks: 'Destruksi' }, { n: 2, teks: 'Destilasi' },
+      { n: 3, teks: 'H₂SO₄ pekat' }, { n: 4, teks: 'K₂SO₄' }
+    ],
+    imgs: [
+      { n: 1, name: 'Penguraian nitrogen organik menjadi amonium sulfat' },
+      { n: 2, name: 'Pembebasan dan penangkapan gas amonia (NH₃)' },
+      { n: 3, name: 'Pereaksi penghancur bahan organik pada destruksi' },
+      { n: 4, name: 'Zat penambah titik didih larutan destruksi' }
+    ]
+  },
+  {
+    t: 'jodoh', sub: 'Permainan 1B — Pasangkan Istilah & Pengertian',
+    ins: 'Pasangkan pereaksi destilasi, blanko, dan faktor konversi dengan pengertiannya!',
+    pairs: [
+      { n: 1, teks: 'NaOH pekat' }, { n: 2, teks: 'H₃BO₃' },
+      { n: 3, teks: 'Blanko' }, { n: 4, teks: 'Faktor 6,25' }
+    ],
+    imgs: [
+      { n: 1, name: 'Basa kuat pembebas gas NH₃ dari ion amonium' },
+      { n: 2, name: 'Larutan penangkap gas amonia pada destilasi' },
+      { n: 3, name: 'Pengujian pembanding tanpa sampel untuk koreksi reagen' },
+      { n: 4, name: 'Faktor konversi umum nitrogen total ke protein kasar' }
+    ]
+  },
+  {
+    t: 'urut', sub: 'Permainan 2 — Susun Alur Analisis Kjeldahl',
+    ins: 'Susun 8 tahapan analisis kadar protein metode Kjeldahl dari awal hingga akhir menggunakan tombol ▲ / ▼!',
+    benar: [
+      'Penimbangan sampel bahan pangan.',
+      'Tahap destruksi dengan H₂SO₄ pekat dan katalis.',
+      'Terbentuknya larutan (NH₄)₂SO₄.',
+      'Penambahan NaOH pekat untuk membebaskan gas NH₃.',
+      'Penangkapan gas NH₃ dalam larutan asam borat (H₃BO₃).',
+      'Titrasi larutan penampung menggunakan HCl standar.',
+      'Perhitungan ΔV terhadap blanko.',
+      'Perhitungan %N dan %Protein Kasar.'
+    ]
+  },
+  {
+    t: 'tebak', sub: 'Permainan 3 (1/5) — Tebak Konsep Kimia',
+    tanya: 'Unsur kimia khas yang menjadi dasar pengukuran metode Kjeldahl adalah ...',
+    opsi: ['Nitrogen (N)', 'Oksigen (O)', 'Karbon (C)', 'Sulfur (S)'], j: 0,
+    msg: 'Tepat! Nitrogen (N) adalah unsur khas protein yang dikonversi dan diukur dalam metode Kjeldahl.'
+  },
+  {
+    t: 'tebak', sub: 'Permainan 3 (2/5) — Tebak Konsep Kimia',
+    tanya: 'Gas yang dibebaskan saat (NH₄)₂SO₄ direaksikan dengan NaOH pekat adalah ...',
+    opsi: ['Amonia (NH₃)', 'Karbon dioksida (CO₂)', 'Hidrogen (H₂)', 'Klorin (Cl₂)'], j: 0,
+    msg: 'Benar! Reaksi ion amonium dengan basa kuat NaOH membebaskan gas amonia (NH₃).'
+  },
+  {
+    t: 'tebak', sub: 'Permainan 3 (3/5) — Tebak Konsep Kimia',
+    tanya: 'Larutan yang digunakan untuk menangkap gas amonia pada titrasi langsung adalah ...',
+    opsi: ['Asam borat (H₃BO₃)', 'Natrium hidroksida (NaOH)', 'Kalium sulfat (K₂SO₄)', 'Akuades murni'], j: 0,
+    msg: 'Tepat! Asam borat (H₃BO₃) menangkap gas NH₃ membentuk ion amonium dan ion borat.'
+  },
+  {
+    t: 'tebak', sub: 'Permainan 3 (4/5) — Tebak Konsep Kimia',
+    tanya: 'Istilah ilmiah untuk hasil perhitungan %N dikalikan faktor konversi adalah ...',
+    opsi: ['Protein kasar (crude protein)', 'Protein murni', 'Asam amino esensial', 'Nitrogen nonprotein'], j: 0,
+    msg: 'Benar! Karena Kjeldahl mengukur nitrogen total, hasilnya disebut protein kasar.'
+  },
+  {
+    t: 'tebak', sub: 'Permainan 3 (5/5) — Tebak Konsep Kimia',
+    tanya: 'Pengujian tanpa sampel untuk mengoreksi kontaminasi nitrogen dari pereaksi disebut ...',
+    opsi: ['Blanko', 'Duplo', 'Standarisasi', 'Destruksi'], j: 0,
+    msg: 'Tepat! Pengujian blanko memastikan nitrogen dari reagen tidak ikut terhitung sebagai protein sampel.'
+  }
+];
+
+/* ====== MENU BERLATIH: 20 SOAL PILIHAN GANDA (A–E) ====== */
+const dtLatih = [
+  // 1-3: Protein, asam amino, protein kasar
+  { q:'1. Monomer penyusun rantai protein yang memiliki gugus amina (−NH₂) dan gugus karboksil (−COOH) disebut ...',
+    o:['Asam lemak','Asam amino','Monosakarida','Nukleotida','Gliserol'], j:1,
+    b:'Protein adalah polimer yang tersusun atas monomer asam amino yang dihubungkan oleh ikatan peptida.' },
+  { q:'2. Ikatan kovalen yang menghubungkan gugus karboksil satu asam amino dengan gugus amina asam amino lainnya disebut ...',
+    o:['Ikatan glikosidik','Ikatan ester','Ikatan peptida','Ikatan ionik','Ikatan logam'], j:2,
+    b:'Ikatan peptida (−CO−NH−) terbentuk melalui reaksi kondensasi antara gugus −COOH dan −NH₂ dari dua asam amino.' },
+  { q:'3. Hasil penentuan kadar protein metode Kjeldahl selalu dinyatakan sebagai "protein kasar" (crude protein) karena ...',
+    o:['Metode ini hanya mengukur protein hewani','Metode ini mengukur nitrogen total termasuk nitrogen nonprotein (NPN)','Sampel tidak perlu ditimbang dengan neraca analitik','Titrasi dilakukan tanpa menggunakan indikator','Kadar air sampel tidak dihilangkan terlebih dahulu'], j:1,
+    b:'Metode Kjeldahl mengukur seluruh nitrogen (nitrogen total), baik yang berasal dari protein maupun NPN seperti urea dan asam amino bebas.' },
+  // 4-7: Prinsip Kjeldahl & destruksi
+  { q:'4. Urutan tiga tahapan utama analisis kadar protein metode Kjeldahl yang benar adalah ...',
+    o:['Destilasi → Destruksi → Titrasi','Titrasi → Destilasi → Destruksi','Destruksi → Titrasi → Destilasi','Destruksi → Destilasi → Titrasi','Ekstraksi → Destruksi → Titrasi'], j:3,
+    b:'Urutan baku metode Kjeldahl adalah Destruksi (penguraian) → Destilasi (pembebasan & penangkapan NH₃) → Titrasi (penentuan kuantitatif).' },
+  { q:'5. Pada tahap destruksi metode Kjeldahl, seluruh nitrogen organik dalam sampel pangan dikonversi menjadi senyawa ...',
+    o:['NH₄OH','(NH₄)₂SO₄','NaNO₃','NH₃(g)','H₃BO₃'], j:1,
+    b:'Pemanasan sampel dengan H₂SO₄ pekat dan katalis mengubah nitrogen organik menjadi amonium sulfat, (NH₄)₂SO₄.' },
+  { q:'6. Fungsi penambahan garam K₂SO₄ (atau Na₂SO₄) bersama H₂SO₄ pekat pada tahap destruksi adalah ...',
+    o:['Menetralkan asam sulfat pekat','Menangkap gas amonia yang terbentuk','Menaikkan titik didih asam sulfat agar destruksi lebih sempurna','Mengubah warna larutan menjadi merah muda','Mengendapkan lemak dalam sampel'], j:2,
+    b:'Penambahan K₂SO₄ menaikkan titik didih larutan H₂SO₄ sehingga reaksi oksidasi bahan organik berlangsung lebih cepat dan sempurna.' },
+  { q:'7. Tanda visual yang menunjukkan bahwa proses destruksi pada labu Kjeldahl telah selesai sempurna adalah ...',
+    o:['Larutan berubah menjadi hitam pekat','Terbentuk endapan putih tebal','Larutan menjadi jernih atau hijau kebiruan jernih','Muncul bau amonia menyengat','Suhu larutan turun drastis'], j:2,
+    b:'Saat seluruh karbon organik teroksidasi sempurna menjadi CO₂, larutan berubah dari hitam pekat menjadi jernih atau hijau kebiruan jernih (jika memakai katalis CuSO₄).' },
+  // 8-10: Destilasi & fungsi pereaksi
+  { q:'8. Penambahan larutan NaOH pekat berlebih pada tahap destilasi bertujuan untuk ...',
+    o:['Menurunkan pH larutan destruksi','Menciptakan suasana basa kuat agar ion NH₄⁺ berubah menjadi gas NH₃','Mengoksidasi sisa karbon dalam sampel','Menjadi indikator titik akhir titrasi','Menaikkan titik didih larutan'], j:1,
+    b:'NaOH pekat berlebih menetralkan sisa H₂SO₄ dan membebaskan gas NH₃ sesuai reaksi: (NH₄)₂SO₄ + 2NaOH → 2NH₃↑ + Na₂SO₄ + 2H₂O.' },
+  { q:'9. Pada metode Kjeldahl titrasi langsung, gas NH₃ yang keluar dari kondensor ditangkap oleh larutan asam borat (H₃BO₃) membentuk ...',
+    o:['NH₄⁺ dan H₂BO₃⁻','N₂ dan H₂O','Na₂SO₄ dan H₂O','HCl dan NH₄Cl','CO₂ dan NH₃'], j:0,
+    b:'Gas NH₃ bereaksi dengan asam borat sesuai persamaan: NH₃ + H₃BO₃ → NH₄⁺ + H₂BO₃⁻.' },
+  { q:'10. Saat merangkai alat destilasi Kjeldahl, ujung pipa kondensor harus dipastikan tercelup di bawah permukaan larutan H₃BO₃ agar ...',
+    o:['Larutan H₃BO₃ tidak mendidih','Gas NH₃ yang keluar tidak lolos menguap ke udara','Warna indikator langsung berubah menjadi merah','Volume larutan penampung berkurang','NaOH tidak ikut terdestilasi'], j:1,
+    b:'Gas NH₃ sangat mudah menguap. Mencelupkan ujung kondensor memastikan seluruh gas NH₃ langsung bereaksi dan tertangkap oleh H₃BO₃.' },
+  // 11-13: Titrasi & blanko
+  { q:'11. Pada tahap titrasi langsung menggunakan larutan standar HCl, reaksi kimia utama yang terjadi adalah ...',
+    o:['H₂BO₃⁻ + H⁺ → H₃BO₃','NH₄⁺ + OH⁻ → NH₃ + H₂O','H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O','HCl + NaOH → NaCl + H₂O','CO₂ + H₂O → H₂CO₃'], j:0,
+    b:'Ion borat (H₂BO₃⁻) yang jumlahnya setara dengan NH₃ dititrasi kembali oleh ion H⁺ dari HCl standar membentuk H₃BO₃.' },
+  { q:'12. Pada titrasi langsung metode Kjeldahl dengan penangkap H₃BO₃, hubungan volume titrasi sampel (V sampel) dan volume blanko (V blanko) yang normal adalah ...',
+    o:['V sampel < V blanko','V sampel = V blanko','V sampel > V blanko','V sampel = 0 mL','V blanko selalu lebih dari 20 mL'], j:2,
+    b:'Sampel mengandung nitrogen sehingga menangkap lebih banyak NH₃ dan memerlukan volume HCl titran lebih besar dibanding blanko (V sampel > V blanko).' },
+  { q:'13. Seorang analis tidak melakukan pengujian blanko dan langsung memasukkan V sampel ke dalam rumus %N. Dampak paling tepat terhadap hasil analisisnya adalah ...',
+    o:['Hasil %N menjadi lebih rendah dari sebenarnya','Hasil %N berpotensi lebih tinggi (overestimasi) karena nitrogen dari reagen ikut terhitung','Hasil tidak terpengaruh sama sekali','Faktor konversi otomatis berubah menjadi 5,70','Titik akhir titrasi tidak dapat diamati'], j:1,
+    b:'Tanpa pengurangan V blanko, jejak nitrogen yang berasal dari reagen ikut terhitung sebagai nitrogen sampel sehingga kadar protein menjadi terlalu tinggi.' },
+  // 14-18: Perhitungan %N, %Protein, Faktor Konversi
+  { q:'14. (DATA SIMULASI) Pada simulasi analisis protein metode Kjeldahl terhadap 1,0000 g sampel tepung kedelai, diperoleh volume titrasi HCl 0,1000 N untuk sampel sebesar 20,50 mL dan untuk blanko sebesar 0,50 mL (fp = 1, Ar N = 14,007). Kadar nitrogen total (%N) dalam sampel simulasi tersebut adalah ...',
+    o:['1,40%','2,10%','2,80%','3,50%','4,20%'], j:2,
+    b:'ΔV = 20,50 − 0,50 = 20,00 mL. %N = (20,00 × 0,1000 × 14,007 / 1000) × 100% = 2,80%. (Data simulasi).' },
+  { q:'15. (DATA SIMULASI) Jika kadar nitrogen total (%N) suatu sampel bahan pangan umum adalah 2,40% dan digunakan faktor konversi umum 6,25, maka kadar protein kasarnya adalah ...',
+    o:['12,00%','13,68%','14,25%','15,00%','15,31%'], j:3,
+    b:'%Protein Kasar = %N × FK = 2,40% × 6,25 = 15,00%.' },
+  { q:'16. (DATA SIMULASI) Sampel susu bubuk seberat 1,0000 g menghasilkan %N sebesar 4,00%. Dengan menggunakan faktor konversi spesifik susu (6,38), kadar protein kasar susu bubuk tersebut adalah ...',
+    o:['22,80%','24,00%','25,00%','25,52%','26,40%'], j:3,
+    b:'%Protein Kasar = 4,00% × 6,38 = 25,52%. Penggunaan FK 6,38 sesuai standar untuk produk susu.' },
+  { q:'17. Faktor konversi umum 6,25 pada perhitungan protein kasar metode Kjeldahl berasal dari asumsi bahwa rata-rata kandungan nitrogen dalam protein adalah ...',
+    o:['6,25%','10%','14%','16%','25%'], j:3,
+    b:'Asumsi rata-rata kandungan nitrogen dalam protein adalah 16%, sehingga 100 / 16 = 6,25.' },
+  { q:'18. (DATA SIMULASI) Pengujian 0,5000 g (500 mg) sampel tepung terigu dengan HCl 0,1000 N (fp = 1, Ar N = 14,007) menghasilkan V sampel = 8,30 mL dan V blanko = 0,30 mL. Jika FK gandum = 5,70, kadar protein kasar sampel adalah ...',
+    o:['6,39%','11,21%','12,77%','14,01%','15,60%'], j:2,
+    b:'ΔV = 8,30 − 0,30 = 8,00 mL. %N = (8,00 × 0,1000 × 14,007 / 500) × 100% = 2,241%. %Protein = 2,241% × 5,70 = 12,77%. (Data simulasi).' },
+  // 19-20: Analisis kesalahan, NPN, K3
+  { q:'19. (HOTS) Seorang analis menguji sampel susu bubuk dengan metode Kjeldahl. Pada tahap destilasi, sambungan pipa kondensor sedikit longgar sehingga sebagian gas NH₃ lolos ke udara sebelum mencapai Erlenmeyer berisi H₃BO₃. Dampak yang paling tepat terhadap hasil analisis adalah ...',
+    o:['Volume titrasi HCl meningkat sehingga kadar protein terukur lebih tinggi dari sebenarnya','Volume titrasi HCl menurun sehingga kadar protein terukur lebih rendah dari sebenarnya','Volume titrasi blanko meningkat tajam sehingga ΔV menjadi negatif','Kadar protein tidak terpengaruh karena asam borat tetap berada di Erlenmeyer','Faktor konversi harus dinaikkan dari 6,38 menjadi 6,50 untuk mengimbangi kehilangan gas'], j:1,
+    b:'Lolosnya gas NH₃ menyebabkan jumlah amonia yang tertangkap oleh H₃BO₃ berkurang, sehingga volume HCl pada titrasi lebih kecil dan kadar protein terhitung lebih rendah dari nilai sebenarnya.' },
+  { q:'20. (K3 & Etika) Dalam kasus pemalsuan susu dengan penambahan melamin (senyawa kaya nitrogen nonprotein) serta penanganan limbah katalis selenium, pernyataan yang paling tepat adalah ...',
+    o:['Melamin terdeteksi sebagai protein kasar oleh Kjeldahl, dan limbah katalis selenium harus dikumpulkan di wadah limbah B3 khusus','Melamin tidak terdeteksi oleh Kjeldahl, dan limbah selenium boleh dibuang ke wastafel dengan air banyak','Melamin menurunkan kadar %N, dan destruksi cukup dilakukan di meja laboratorium biasa','Katalis selenium tidak beracun sehingga tidak memerlukan APD khusus','H₂SO₄ pekat boleh dituangkan air langsung ke dalamnya untuk pendinginan cepat'], j:0,
+    b:'Metode Kjeldahl menghitung nitrogen dari melamin sebagai protein kasar (kelemahan NPN), dan limbah katalis logam berat (Se/Cu) wajib dikelola sebagai limbah B3.' }
+];
+
+/* ##############################################################
+   #  BAGIAN B — MESIN APLIKASI & NAVIGASI                      #
+   ############################################################## */
+let peserta = { nama: '', kelas: '', sekolah: '' };
+let idxBelajar = 0, idxBermain = 0, idxLatih = 0;
+let skorBermain = 0, skorLatih = 0;
+let latihJawab = new Array(dtLatih.length).fill(null);
+let bermainSelesai = new Array(dataBermain.length).fill(false);
+let labState = { tab: 'prosedur', a: LAB_CONFIG.simulasi.awalA, b: LAB_CONFIG.simulasi.awalB, rekaman: [], lkpd: { hipotesis: '', analisis: '', kesimpulan: '', refleksi: '' }, evalJawab: {}, evalDinilai: false };
+let soundOn = true;
+
+function scaleStage() {
+  const s = document.getElementById('stage');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const r = Math.min(vw / 1280, vh / 720);
+  s.style.transform = `translate(${(vw - 1280 * r) / 2}px, ${(vh - 720 * r) / 2}px) scale(${r})`;
+}
+window.addEventListener('resize', scaleStage);
+
+function initConfig() {
+  document.getElementById('cfg-judul').textContent = CONFIG.judul;
+  document.getElementById('cfg-subjudul').textContent = CONFIG.subJudul;
+  document.getElementById('cfg-judul-menu').textContent = CONFIG.judul;
+  document.getElementById('cfg-fase').textContent = CONFIG.fase;
+  document.getElementById('cfg-mapel').textContent = CONFIG.mapel;
+  document.getElementById('cfg-unit').textContent = CONFIG.unit;
+  document.getElementById('cfg-subunit').textContent = CONFIG.subUnit;
+  document.getElementById('cfg-tp').textContent = CONFIG.tp;
+  document.getElementById('cfg-nama').textContent = CONFIG.profil.nama;
+  document.getElementById('cfg-nama2').textContent = CONFIG.profil.nama;
+  document.getElementById('cfg-instansi').textContent = CONFIG.profil.instansi;
+  document.getElementById('cfg-surel').textContent = CONFIG.profil.surel;
+  document.getElementById('cfg-tahun').textContent = CONFIG.profil.tahun;
+  document.getElementById('cfg-jenis').textContent = CONFIG.profil.jenis;
+  document.getElementById('cfg-ref-materi').innerHTML = CONFIG.referensi.materi.map(x => `<li>${x}</li>`).join('');
+  document.getElementById('cfg-ref-aset').innerHTML = CONFIG.referensi.aset.map(x => `<li>${x}</li>`).join('');
+  document.getElementById('cfg-ref-ai').innerHTML = CONFIG.referensi.ai.map(x => `<li>${x}</li>`).join('');
+  loadLocal();
+  scaleStage();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function goJudul() { showScreen('scr-judul'); }
+function goMenu() { showScreen('scr-menu'); }
+function imgErr(el) { el.style.display = 'none'; }
+function toggleSound() { soundOn = !soundOn; document.getElementById('sound-toggle').textContent = soundOn ? '🔊' : '🔇'; }
+function changeVolume() {}
+
+function simpanIdentitas() {
+  const n = document.getElementById('in-nama').value.trim();
+  const k = document.getElementById('in-kelas').value.trim();
+  const s = document.getElementById('in-sekolah').value.trim() || 'SMK Negeri 5 Bandung';
+  if (!n || !k) { document.getElementById('login-pesan').style.display = 'block'; return; }
+  document.getElementById('login-pesan').style.display = 'none';
+  peserta = { nama: n, kelas: k, sekolah: s };
+  document.getElementById('menu-identitas-peserta').textContent = `👤 ${n} (${k}) — ${s}`;
+  saveLocal();
+  closeModal('modal-login');
+  goMenu();
+}
+
+function saveLocal() {
+  try { localStorage.setItem('mpi_kjeldahl_v1', JSON.stringify({ peserta, labState })); } catch (e) {}
+}
+function loadLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem('mpi_kjeldahl_v1') || 'null');
+    if (d && d.peserta && d.peserta.nama) {
+      peserta = d.peserta;
+      document.getElementById('in-nama').value = peserta.nama;
+      document.getElementById('in-kelas').value = peserta.kelas;
+      document.getElementById('in-sekolah').value = peserta.sekolah;
+      document.getElementById('menu-identitas-peserta').textContent = `👤 ${peserta.nama} (${peserta.kelas}) — ${peserta.sekolah}`;
+    }
+    if (d && d.labState) labState = Object.assign(labState, d.labState);
+  } catch (e) {}
+}
+
+function efekSalah() {
+  const e = document.getElementById('efek-salah');
+  e.classList.add('nyala'); setTimeout(() => e.classList.remove('nyala'), 260);
+}
+
+/* ====== BELAJAR ====== */
+function startBelajar() { idxBelajar = 0; showScreen('scr-belajar'); renderBelajar(); }
+function belajarPrev() { if (idxBelajar > 0) { idxBelajar--; renderBelajar(); } }
+function belajarNext() { if (idxBelajar < MATERI.length - 1) { idxBelajar++; renderBelajar(); } else goMenu(); }
+function renderBelajar() {
+  const m = MATERI[idxBelajar];
+  document.getElementById('belajar-sub').textContent = m.judul;
+  document.getElementById('belajar-plabel').textContent = `${idxBelajar + 1}/${MATERI.length}`;
+  document.getElementById('belajar-pfill').style.width = `${((idxBelajar + 1) / MATERI.length) * 100}%`;
+  document.getElementById('belajar-prev').disabled = idxBelajar === 0;
+  document.getElementById('belajar-next').textContent = idxBelajar === MATERI.length - 1 ? 'Selesai ✔' : 'Selanjutnya ▶';
+
+  let kuisHtml = '';
+  if (m.kuis) {
+    kuisHtml = `<div class="belajar-kuis">
+      <p class="bk-tanya">💡 Cek Pemahaman: ${m.kuis.tanya}</p>
+      <div class="bk-opsi">${m.kuis.o.map((op, i) => `<button class="lab-button secondary" onclick="cekKuisBelajar(this,${i},${m.kuis.j})">${op}</button>`).join('')}</div>
+      <div id="bk-fb" class="feedback" style="margin-top:8px;"></div>
+    </div>`;
+  }
+  document.getElementById('belajar-content').innerHTML = `
+    <div class="belajar-frame">
+      <div class="belajar-img-sisi">
+        <img src="${m.img}" alt="${m.judul}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div style="display:none;flex-direction:column;align-items:center;gap:12px;">
+          <div style="font-size:100px;">${m.emojiFallback || '🧪'}</div>
+          <div style="font-weight:800;color:var(--primary-tua);font-size:16px;">Ilustrasi ${m.judul}</div>
+          <small style="color:#64748B;">(${m.img})</small>
+        </div>
+      </div>
+      <div class="belajar-teks-sisi">
+        <h2>${m.judul}</h2>
+        <div class="belajar-intro">${m.intro}</div>
+        <div class="belajar-isi">${m.isi}</div>
+        ${kuisHtml}
+      </div>
+    </div>`;
+}
+function cekKuisBelajar(btn, i, j) {
+  const fb = document.getElementById('bk-fb');
+  fb.className = 'feedback show ' + (i === j ? 'ok' : 'no');
+  fb.textContent = i === j ? '✅ Benar! Pemahamanmu tepat.' : '❌ Kurang tepat, coba baca kembali uraian di atas.';
+  if (i !== j) efekSalah();
+}
+
+/* ====== LAB MAYA ====== */
+function startLabMaya() { showScreen('scr-lab'); labTab(labState.tab || 'prosedur'); }
+function labTab(t) {
+  labState.tab = t;
+  document.querySelectorAll('.lab-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('lab-tab-' + t).classList.add('active');
+  if (t === 'prosedur') renderLabProsedur();
+  else if (t === 'simulasi') renderLabSimulasi();
+  else if (t === 'lkpd') renderLabLKPD();
+  else renderLabEvaluasi();
+}
+function renderLabProsedur() {
+  document.getElementById('lab-content').innerHTML = `
+    <div class="lab-proc-grid">
+      <div class="lab-panel">
+        <h3>📋 ${LAB_CONFIG.judul}</h3>
+        <p>${LAB_CONFIG.subjudul}</p>
+        <h4 style="color:#0D47A1;margin:12px 0 6px;">🎯 Tujuan Simulasi</h4>
+        <ul style="margin:0;padding-left:20px;line-height:1.5;">${LAB_CONFIG.tujuan.map(x => `<li>${x}</li>`).join('')}</ul>
+        <h4 style="color:#0D47A1;margin:14px 0 6px;">🧭 Langkah Penggunaan Simulasi</h4>
+        <ol class="lab-steps">${LAB_CONFIG.prosedur.map((x, i) => `<li><span class="lab-num">${i + 1}</span><span>${x}</span></li>`).join('')}</ol>
+      </div>
+      <div class="lab-panel" style="background:#FFFBEB;border-color:#FCD34D;">
+        <h3 style="color:#92400E;">⚠️ Pengingat Keselamatan Kerja (K3)</h3>
+        <ul style="padding-left:20px;line-height:1.55;color:#78350F;font-weight:700;">${LAB_CONFIG.pengingat.map(x => `<li style="margin-bottom:8px;">${x}</li>`).join('')}</ul>
+        <div class="lab-btnrow" style="margin-top:16px;">
+          <button class="lab-button primary" onclick="labTab('simulasi')">⚡ Mulai Simulasi Sekarang ▶</button>
+        </div>
+      </div>
+    </div>`;
+}
+function renderLabSimulasi() {
+  const s = LAB_CONFIG.simulasi;
+  const res = hitungModelSimulasi(labState.a, labState.b);
+  const wA = Math.min(100, (labState.a / s.maxA) * 100);
+  const wB = Math.min(100, (labState.b / s.maxA) * 100);
+  const wD = Math.max(0, Math.min(100, (res.deltaV / s.maxA) * 100));
+  const wP = Math.max(0, Math.min(100, (res.persenProtein / 30) * 100));
+
+  document.getElementById('lab-content').innerHTML = `
+    <div class="lab-two">
+      <div class="lab-panel">
+        <h3>⚡ Panel Kontrol Simulasi <span class="sim-badge">DATA SIMULASI</span></h3>
+        <div class="lab-tip" style="font-size:13.5px;"><b>Parameter Tetap:</b> Massa sampel = 1,0000 g (1000 mg) • N HCl = 0,1000 N • fp = 1 • Ar N = 14,007 • Faktor Konversi = 6,25</div>
+        <div class="lab-controls">
+          <div class="lab-control">
+            <label><span>${s.labelA}</span><span id="val-a">${labState.a.toFixed(2)} ${s.satuanA}</span></label>
+            <input type="range" min="${s.minA}" max="${s.maxA}" step="${s.langkahA}" value="${labState.a}" oninput="updateSim('a', this.value)">
+          </div>
+          <div class="lab-control">
+            <label><span>${s.labelB}</span><span id="val-b">${labState.b.toFixed(2)} ${s.satuanB}</span></label>
+            <input type="range" min="${s.minB}" max="${s.maxB}" step="${s.langkahB}" value="${labState.b}" oninput="updateSim('b', this.value)">
+          </div>
+        </div>
+        <div class="lab-svg-wrap">
+          <svg viewBox="0 0 500 205" aria-label="Grafik Batang Perbandingan Volume Titrasi dan Protein">
+            <text x="12" y="20" font-size="13" font-weight="800" fill="#0D47A1">Visualisasi Volume Titrasi (mL) &amp; Kadar Protein Kasar (%)</text>
+            <text x="12" y="54" font-size="12" font-weight="700" fill="#1E293B">V Sampel</text>
+            <rect x="95" y="40" width="${wA * 3.4}" height="20" rx="6" fill="#1565C0"/>
+            <text x="${102 + wA * 3.4}" y="55" font-size="12" font-weight="800" fill="#1565C0">${labState.a.toFixed(2)} mL</text>
+
+            <text x="12" y="92" font-size="12" font-weight="700" fill="#1E293B">V Blanko</text>
+            <rect x="95" y="78" width="${Math.max(6, wB * 3.4)}" height="20" rx="6" fill="#F59E0B"/>
+            <text x="${102 + Math.max(6, wB * 3.4)}" y="93" font-size="12" font-weight="800" fill="#B45309">${labState.b.toFixed(2)} mL</text>
+
+            <text x="12" y="130" font-size="12" font-weight="700" fill="#1E293B">ΔV (Selisih)</text>
+            <rect x="95" y="116" width="${wD * 3.4}" height="20" rx="6" fill="#0D9488"/>
+            <text x="${102 + wD * 3.4}" y="131" font-size="12" font-weight="800" fill="#0F766E">${res.deltaV.toFixed(2)} mL</text>
+
+            <text x="12" y="172" font-size="12" font-weight="700" fill="#1E293B">%Protein</text>
+            <rect x="95" y="158" width="${wP * 3.4}" height="22" rx="6" fill="#16A34A"/>
+            <text x="${102 + wP * 3.4}" y="174" font-size="13" font-weight="900" fill="#15803D">${res.persenProtein.toFixed(2)}%</text>
+          </svg>
+        </div>
+      </div>
+      <div class="lab-panel">
+        <h3>📊 Hasil Perhitungan Otomatis</h3>
+        <div class="lab-metric-grid">
+          <div class="lab-metric"><span class="lab-label">Selisih Volume (ΔV)</span><strong>${res.deltaV.toFixed(2)} mL</strong></div>
+          <div class="lab-metric"><span class="lab-label">Nitrogen Total (%N)</span><strong>${res.persenN.toFixed(2)} %</strong></div>
+          <div class="lab-metric" style="grid-column:span 2;background:#F0FDF4;border-color:#86EFAC;"><span class="lab-label">Kadar Protein Kasar (%Protein)</span><strong style="color:#15803D;font-size:28px;">${res.persenProtein.toFixed(2)} %</strong></div>
+        </div>
+        <div class="lab-alert ${res.valid ? 'ok' : 'err'}">${res.keterangan}</div>
+        <div class="lab-btnrow">
+          <button class="lab-button green" onclick="rekamSimulasi()">➕ Rekam ke Tabel LKPD (${labState.rekaman.length})</button>
+          <button class="lab-button secondary" onclick="labTab('lkpd')">📝 Lihat LKPD</button>
+        </div>
+      </div>
+    </div>`;
+}
+function updateSim(k, v) { labState[k] = parseFloat(v); renderLabSimulasi(); }
+function rekamSimulasi() {
+  const res = hitungModelSimulasi(labState.a, labState.b);
+  labState.rekaman.push({ vS: labState.a.toFixed(2), vB: labState.b.toFixed(2), dV: res.deltaV.toFixed(2), pN: res.persenN.toFixed(2), pP: res.persenProtein.toFixed(2) });
+  document.getElementById('lab-save-status').textContent = `✅ ${labState.rekaman.length} data simulasi terekam`;
+  saveLocal(); renderLabSimulasi();
+}
+function renderLabLKPD() {
+  const rows = labState.rekaman.length
+    ? labState.rekaman.map((r, i) => `<tr><td>${i + 1}</td><td>${r.vS}</td><td>${r.vB}</td><td>${r.dV}</td><td>${r.pN}%</td><td><b>${r.pP}%</b></td></tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;color:#64748B;">Belum ada data simulasi terekam. Buka tab Simulasi lalu klik "Rekam ke Tabel LKPD".</td></tr>`;
+  document.getElementById('lab-content').innerHTML = `
+    <div class="lab-panel">
+      <h3>📝 Lembar Kerja Peserta Didik (LKPD) Digital <span class="sim-badge">DATA SIMULASI</span></h3>
+      <p style="font-size:14px;color:#475569;margin-top:0;">Peserta: <b>${peserta.nama || '-'}</b> | Kelas: <b>${peserta.kelas || '-'}</b> | Sekolah: <b>${peserta.sekolah || '-'}</b></p>
+      <div class="lab-table-wrap">
+        <table class="lab-table">
+          <thead><tr><th>No</th><th>V Sampel (mL)</th><th>V Blanko (mL)</th><th>ΔV (mL)</th><th>%N</th><th>%Protein Kasar</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="lab-lkpd-grid">
+        <div class="lab-field"><label>1. Hipotesis</label><textarea class="lab-area" placeholder="${LAB_CONFIG.lkpd.hipotesis}" oninput="setLKPD('hipotesis',this.value)">${labState.lkpd.hipotesis}</textarea></div>
+        <div class="lab-field"><label>2. Analisis Data &amp; Konsep</label><textarea class="lab-area" placeholder="${LAB_CONFIG.lkpd.analisis}" oninput="setLKPD('analisis',this.value)">${labState.lkpd.analisis}</textarea></div>
+        <div class="lab-field"><label>3. Kesimpulan</label><textarea class="lab-area" placeholder="${LAB_CONFIG.lkpd.kesimpulan}" oninput="setLKPD('kesimpulan',this.value)">${labState.lkpd.kesimpulan}</textarea></div>
+        <div class="lab-field"><label>4. Refleksi Sikap &amp; K3</label><textarea class="lab-area" placeholder="${LAB_CONFIG.lkpd.refleksi}" oninput="setLKPD('refleksi',this.value)">${labState.lkpd.refleksi}</textarea></div>
+      </div>
+      <div class="lab-btnrow">
+        <button class="lab-button primary" onclick="labDownloadPDF()">⬇ Unduh / Cetak LKPD PDF</button>
+        <button class="lab-button danger" onclick="hapusRekaman()">🗑 Hapus Tabel Data</button>
+      </div>
+    </div>`;
+}
+function setLKPD(k, v) { labState.lkpd[k] = v; document.getElementById('lab-save-status').textContent = '💾 LKPD tersimpan otomatis'; saveLocal(); }
+function hapusRekaman() { labState.rekaman = []; saveLocal(); renderLabLKPD(); }
+function labDownloadPDF() {
+  const rows = labState.rekaman.map((r, i) => `<tr><td>${i + 1}</td><td>${r.vS}</td><td>${r.vB}</td><td>${r.dV}</td><td>${r.pN}%</td><td>${r.pP}%</td></tr>`).join('') || '<tr><td colspan="6">Belum ada data</td></tr>';
+  const box = document.getElementById('print-lkpd');
+  box.style.display = 'block';
+  box.innerHTML = `
+    <h2 style="margin:0;color:#0D47A1;">LKPD SIMULASI ANALISIS KADAR PROTEIN METODE KJELDAHL</h2>
+    <p><b>Mata Pelajaran:</b> Kimia Analisis SMK | <b>Nama:</b> ${peserta.nama || '-'} | <b>Kelas:</b> ${peserta.kelas || '-'} | <b>Sekolah:</b> ${peserta.sekolah || '-'}</p>
+    <p><i>Catatan: Seluruh data berikut merupakan DATA SIMULASI VIRTUAL (m = 1,0000 g; HCl = 0,1000 N; fp = 1; FK = 6,25).</i></p>
+    <table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+      <tr style="background:#EFF6FF;"><th>No</th><th>V Sampel (mL)</th><th>V Blanko (mL)</th><th>ΔV (mL)</th><th>%N</th><th>%Protein Kasar</th></tr>
+      ${rows}
+    </table>
+    <p><b>1. Hipotesis:</b><br>${labState.lkpd.hipotesis || '-'}</p>
+    <p><b>2. Analisis Data &amp; Konsep:</b><br>${labState.lkpd.analisis || '-'}</p>
+    <p><b>3. Kesimpulan:</b><br>${labState.lkpd.kesimpulan || '-'}</p>
+    <p><b>4. Refleksi Sikap &amp; K3:</b><br>${labState.lkpd.refleksi || '-'}</p>`;
+  window.print();
+  setTimeout(() => { box.style.display = 'none'; }, 500);
+}
+function renderLabEvaluasi() {
+  let benar = 0;
+  LAB_CONFIG.evaluasi.forEach((q, idx) => { if (labState.evalJawab[idx] === q.j) benar++; });
+  const skor = Math.round((benar / LAB_CONFIG.evaluasi.length) * 100);
+  const cards = LAB_CONFIG.evaluasi.map((q, idx) => {
+    const dipilih = labState.evalJawab[idx];
+    const exp = labState.evalDinilai ? `<div class="lab-eval-explain ${dipilih === q.j ? '' : 'wrong'}">${dipilih === q.j ? '✅ Benar!' : '❌ Kurang tepat.'} ${q.bahas}</div>` : '';
+    return `<div class="lab-eval-card"><h4>${q.tanya}</h4>
+      ${q.opsi.map((op, i) => `<label class="lab-eval-opt"><input type="radio" name="le_${idx}" ${dipilih === i ? 'checked' : ''} onchange="labState.evalJawab[${idx}]=${i}">${String.fromCharCode(65 + i)}. ${op}</label>`).join('')}
+      ${exp}</div>`;
+  }).join('');
+  document.getElementById('lab-content').innerHTML = `
+    ${labState.evalDinilai ? `<div class="lab-eval-score"><strong>Skor Evaluasi Lab: ${skor}</strong><span>(${benar} benar dari ${LAB_CONFIG.evaluasi.length} soal)</span></div>` : ''}
+    <div class="lab-eval-grid">${cards}</div>
+    <div class="lab-btnrow" style="margin-top:14px;">
+      <button class="lab-button green" onclick="labState.evalDinilai=true;renderLabEvaluasi();">✔ Periksa Jawaban</button>
+      <button class="lab-button secondary" onclick="labState.evalJawab={};labState.evalDinilai=false;renderLabEvaluasi();">↺ Ulangi Evaluasi</button>
+    </div>`;
+}
+
+/* ====== BERMAIN ====== */
+let jodohSelKiri = null, jodohLocked = [], urutSaatIni = [];
+function startBermain() { idxBermain = 0; skorBermain = 0; bermainSelesai.fill(false); showScreen('scr-bermain'); renderBermain(); }
+function bermainPrev() { if (idxBermain > 0) { idxBermain--; renderBermain(); } }
+function bermainNext() { if (idxBermain < dataBermain.length - 1) { idxBermain++; renderBermain(); } else renderAkhirBermain(); }
+function renderBermain() {
+  const g = dataBermain[idxBermain];
+  document.getElementById('bermain-sub').textContent = g.sub;
+  document.getElementById('skor-bermain-angka').textContent = skorBermain;
+  document.getElementById('bermain-plabel').textContent = `${idxBermain + 1}/${dataBermain.length}`;
+  document.getElementById('bermain-pfill').style.width = `${((idxBermain + 1) / dataBermain.length) * 100}%`;
+  document.getElementById('bermain-next').disabled = !bermainSelesai[idxBermain];
+  const c = document.getElementById('bermain-content');
+
+  if (g.t === 'jodoh') {
+    jodohSelKiri = null; jodohLocked = [];
+    const kananAcak = [...g.imgs].sort(() => Math.random() - 0.5);
+    c.innerHTML = `<div class="center-col">
+      <div class="akt-instruksi">${g.ins}</div>
+      <div class="jodoh-wrap">
+        <div class="jodoh-kol">${g.pairs.map(p => `<button class="pair-item" id="jk-${p.n}" onclick="pilihJodohKiri(${p.n})">${p.teks}</button>`).join('')}</div>
+        <div class="jodoh-kol">${kananAcak.map(p => `<button class="pair-item" id="jn-${p.n}" onclick="pilihJodohKanan(${p.n})">${p.name}</button>`).join('')}</div>
+      </div>
+      <div id="bm-fb" class="feedback"></div>
+    </div>`;
+  } else if (g.t === 'urut') {
+    urutSaatIni = [...g.benar].sort(() => Math.random() - 0.5);
+    renderUrut(g);
+  } else if (g.t === 'tebak') {
+    c.innerHTML = `<div class="soal-split">
+      <div class="soal-kiri"><div class="soal-label">TEBAK KONSEP KIMIA</div><div class="soal-teks">${g.tanya}</div></div>
+      <div class="opsi-kanan"><div class="opsi-list">${g.opsi.map((op, i) => `<button class="opsi" onclick="jawabTebak(this,${i})"><span class="bul">${String.fromCharCode(65 + i)}</span><span>${op}</span></button>`).join('')}</div><div id="bm-fb" class="feedback"></div></div>
+    </div>`;
+  }
+}
+function pilihJodohKiri(n) {
+  if (jodohLocked.includes(n)) return;
+  document.querySelectorAll('[id^="jk-"]').forEach(el => el.classList.remove('sel'));
+  jodohSelKiri = n; document.getElementById('jk-' + n).classList.add('sel');
+}
+function pilihJodohKanan(n) {
+  if (!jodohSelKiri || jodohLocked.includes(n)) return;
+  const k = document.getElementById('jk-' + jodohSelKiri), kn = document.getElementById('jn-' + n);
+  if (jodohSelKiri === n) {
+    k.classList.remove('sel'); k.classList.add('locked'); kn.classList.add('locked');
+    jodohLocked.push(n); jodohSelKiri = null;
+    if (jodohLocked.length === dataBermain[idxBermain].pairs.length) {
+      if (!bermainSelesai[idxBermain]) { skorBermain += 20; bermainSelesai[idxBermain] = true; }
+      document.getElementById('skor-bermain-angka').textContent = skorBermain;
+      document.getElementById('bermain-next').disabled = false;
+      const fb = document.getElementById('bm-fb'); fb.className = 'feedback show ok'; fb.textContent = '🎉 Semua pasangan benar! +20 poin.';
+    }
+  } else {
+    kn.classList.add('salah'); efekSalah(); setTimeout(() => kn.classList.remove('salah'), 450);
+  }
+}
+function renderUrut(g) {
+  document.getElementById('bermain-content').innerHTML = `<div style="overflow-y:auto;height:100%;">
+    <div class="akt-instruksi" style="margin-bottom:10px;">${g.ins}</div>
+    ${urutSaatIni.map((t, i) => `<div class="urut-item"><span class="num">${i + 1}</span><span>${t}</span>
+      <button class="btn btn-kuning" onclick="geserUrut(${i},-1)">▲</button>
+      <button class="btn btn-kuning" onclick="geserUrut(${i},1)">▼</button></div>`).join('')}
+    <button class="btn btn-biru" style="padding:12px 28px;font-size:18px;margin-top:6px;" onclick="cekUrut()">✔ Periksa Urutan</button>
+    <div id="bm-fb" class="feedback"></div>
+  </div>`;
+}
+function geserUrut(i, d) {
+  const j = i + d; if (j < 0 || j >= urutSaatIni.length) return;
+  [urutSaatIni[i], urutSaatIni[j]] = [urutSaatIni[j], urutSaatIni[i]];
+  renderUrut(dataBermain[idxBermain]);
+}
+function cekUrut() {
+  const ok = urutSaatIni.every((v, i) => v === dataBermain[idxBermain].benar[i]);
+  const fb = document.getElementById('bm-fb');
+  if (ok) {
+    if (!bermainSelesai[idxBermain]) { skorBermain += 30; bermainSelesai[idxBermain] = true; }
+    document.getElementById('skor-bermain-angka').textContent = skorBermain;
+    document.getElementById('bermain-next').disabled = false;
+    fb.className = 'feedback show ok'; fb.textContent = '🎉 Urutan analisis Kjeldahl tepat! +30 poin.';
+  } else {
+    efekSalah(); fb.className = 'feedback show no'; fb.textContent = '❌ Masih ada langkah yang tertukar. Ingat alur: Timbang → Destruksi → Destilasi → Titrasi → Hitung.';
+  }
+}
+function jawabTebak(btn, i) {
+  const g = dataBermain[idxBermain], fb = document.getElementById('bm-fb');
+  if (i === g.j) {
+    btn.classList.add('benar');
+    if (!bermainSelesai[idxBermain]) { skorBermain += 10; bermainSelesai[idxBermain] = true; }
+    document.getElementById('skor-bermain-angka').textContent = skorBermain;
+    document.getElementById('bermain-next').disabled = false;
+    fb.className = 'feedback show ok'; fb.textContent = '✅ ' + g.msg + ' (+10 poin)';
+  } else {
+    btn.classList.add('salah'); efekSalah(); fb.className = 'feedback show no'; fb.textContent = '❌ Belum tepat, coba pilih jawaban lain.';
+  }
+}
+function renderAkhirBermain() {
+  document.getElementById('bermain-content').innerHTML = `<div class="akhir">
+    <h2>🏆 Permainan Selesai!</h2>
+    <div class="identitas">${peserta.nama || 'Peserta Didik'} (${peserta.kelas || '-'}) — ${peserta.sekolah || 'SMK Negeri 5 Bandung'}</div>
+    <div class="skor-angka">${skorBermain} Poin</div>
+    <button class="btn btn-biru" style="padding:14px 34px;font-size:20px;" onclick="goMenu()">Kembali ke Menu Utama</button>
+  </div>`;
+}
+
+/* ====== BERLATIH (20 SOAL) ====== */
+function startBerlatih() { idxLatih = 0; skorLatih = 0; latihJawab.fill(null); showScreen('scr-berlatih'); renderLatih(); }
+function berlatihPrev() { if (idxLatih > 0) { idxLatih--; renderLatih(); } }
+function berlatihNext() { if (idxLatih < dtLatih.length - 1) { idxLatih++; renderLatih(); } else renderAkhirLatih(); }
+function renderLatih() {
+  const s = dtLatih[idxLatih];
+  document.getElementById('berlatih-plabel').textContent = `${idxLatih + 1}/${dtLatih.length}`;
+  document.getElementById('berlatih-pfill').style.width = `${((idxLatih + 1) / dtLatih.length) * 100}%`;
+  document.getElementById('skor-latih-angka').textContent = skorLatih;
+  const sudah = latihJawab[idxLatih] !== null;
+  document.getElementById('berlatih-next').disabled = !sudah;
+  document.getElementById('berlatih-next').textContent = idxLatih === dtLatih.length - 1 ? 'Lihat Nilai ✔' : 'Selanjutnya ▶';
+
+  document.getElementById('berlatih-content').innerHTML = `<div class="soal-split">
+    <div class="soal-kiri">
+      <div class="soal-label">SOAL ${idxLatih + 1} DARI ${dtLatih.length}</div>
+      <div class="soal-teks">${s.q}</div>
+    </div>
+    <div class="opsi-kanan">
+      <div class="opsi-list">${s.o.map((op, i) => {
+        let cls = 'opsi';
+        if (sudah) { if (i === s.j) cls += ' benar'; else if (i === latihJawab[idxLatih]) cls += ' salah'; }
+        return `<button class="${cls}" ${sudah ? 'disabled' : ''} onclick="jawabLatih(${i})"><span class="bul">${String.fromCharCode(65 + i)}</span><span>${op}</span></button>`;
+      }).join('')}</div>
+      <div class="feedback ${sudah ? 'show ' + (latihJawab[idxLatih] === s.j ? 'ok' : 'no') : ''}">
+        ${sudah ? (latihJawab[idxLatih] === s.j ? '✅ Benar! ' : '❌ Kurang tepat. ') + s.b : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function jawabLatih(i) {
+  if (latihJawab[idxLatih] !== null) return;
+  latihJawab[idxLatih] = i;
+  if (i === dtLatih[idxLatih].j) skorLatih++; else efekSalah();
+  renderLatih();
+}
+function renderAkhirLatih() {
+  const nilai = Math.round((skorLatih / dtLatih.length) * 100);
+  document.getElementById('berlatih-content').innerHTML = `<div class="akhir">
+    <h2>🎓 Evaluasi Berlatih Selesai!</h2>
+    <div class="identitas">${peserta.nama || 'Peserta Didik'} (${peserta.kelas || '-'}) — ${peserta.sekolah || 'SMK Negeri 5 Bandung'}</div>
+    <div class="skor-angka">${nilai}</div>
+    <p style="font-size:20px;font-weight:700;">Benar ${skorLatih} dari ${dtLatih.length} soal.</p>
+    <div style="display:flex;gap:14px;">
+      <button class="btn btn-kuning" style="padding:14px 30px;font-size:19px;" onclick="startBerlatih()">↺ Ulangi Latihan</button>
+      <button class="btn btn-biru" style="padding:14px 30px;font-size:19px;" onclick="goMenu()">☰ Menu Utama</button>
+    </div>
+  </div>`;
+}
+
+window.addEventListener('DOMContentLoaded', initConfig);
+</script>
+</body>
+</html>
